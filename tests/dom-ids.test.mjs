@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+const appJs = fs.readFileSync(path.join(rootDir, 'src', 'app.js'), 'utf8');
+const modelJs = fs.readFileSync(path.join(rootDir, 'src', 'model.js'), 'utf8');
+const storageJs = fs.readFileSync(path.join(rootDir, 'src', 'storage.js'), 'utf8');
+const css = fs.readFileSync(path.join(rootDir, 'styles.css'), 'utf8');
+
+test('every static #id queried in src/app.js exists in index.html', () => {
+  const matches = [...appJs.matchAll(/\$\('#([a-zA-Z0-9_-]+)'\)/g)].map((m) => m[1]);
+  const uniqueIds = [...new Set(matches)];
+  assert.ok(uniqueIds.length > 30, 'Expected to find UI element IDs in src/app.js');
+
+  const missing = uniqueIds.filter((id) => !new RegExp(`id="${id}"`).test(html));
+  assert.deepEqual(missing, [], `Missing IDs in index.html: ${missing.join(', ')}`);
+});
+
+test('no innerHTML usage in application scripts', () => {
+  for (const [name, content] of [
+    ['src/app.js', appJs],
+    ['src/model.js', modelJs],
+    ['src/storage.js', storageJs]
+  ]) {
+    assert.equal(content.includes('innerHTML'), false, `${name} should not use innerHTML`);
+  }
+});
+
+test('no personal data or ChatGPT references in any public source file', () => {
+  const combined = [html, appJs, modelJs, storageJs, css].join('\n').toLowerCase();
+  for (const forbidden of ['mira', 'güneş', 'chatgpt', 'openai', 'agu.edu.tr', 'anadolu.edu.tr', 'november-focus']) {
+    assert.equal(combined.includes(forbidden), false, `Found forbidden string: ${forbidden}`);
+  }
+});
