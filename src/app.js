@@ -1,30 +1,31 @@
 (() => {
   'use strict';
 
+  const I18n = globalThis.YorungeI18n;
   const Model = globalThis.YorungeModel;
   const Storage = globalThis.YorungeStorage;
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-  const TR_DAYS_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-  const DATE_FORMAT_LONG = new Intl.DateTimeFormat('tr-TR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC'
-  });
-  const DATE_FORMAT_SHORT = new Intl.DateTimeFormat('tr-TR', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC'
-  });
-  const DATE_FORMAT_MONTH_YEAR = new Intl.DateTimeFormat('tr-TR', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC'
-  });
+  const DAYS_SHORT = {
+    tr: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
+    en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  };
+
+  let lang = I18n.loadLanguage(window.localStorage);
+
+  function t(key, params = {}) {
+    return I18n.t(lang, key, params);
+  }
+
+  function fmtDur(minutes, compact = false) {
+    return I18n.formatDuration(minutes, compact, lang);
+  }
+
+  function localeCode() {
+    return lang === 'en' ? 'en-US' : 'tr-TR';
+  }
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -63,48 +64,94 @@
   }
 
   function formatDateLong(dateStr) {
-    return Model.validDate(dateStr) ? DATE_FORMAT_LONG.format(parseUtcDate(dateStr)) : '';
+    if (!Model.validDate(dateStr)) return '';
+    return new Intl.DateTimeFormat(localeCode(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).format(parseUtcDate(dateStr));
   }
 
   function formatDateShort(dateStr) {
-    return Model.validDate(dateStr) ? DATE_FORMAT_SHORT.format(parseUtcDate(dateStr)) : '';
+    if (!Model.validDate(dateStr)) return '';
+    return new Intl.DateTimeFormat(localeCode(), {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC'
+    }).format(parseUtcDate(dateStr));
   }
 
-  function formatWeekLabel(weekStart) {
-    const weekEnd = Model.addDays(weekStart, 6);
-    const sameMonth = weekStart.slice(0, 7) === weekEnd.slice(0, 7);
+  function formatMonthYear(dateStr) {
+    return new Intl.DateTimeFormat(localeCode(), {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).format(parseUtcDate(dateStr));
+  }
+
+  function formatWeekLabel(weekStartDate) {
+    const weekEnd = Model.addDays(weekStartDate, 6);
+    const sameMonth = weekStartDate.slice(0, 7) === weekEnd.slice(0, 7);
     if (sameMonth) {
-      const startDay = Number(weekStart.slice(8, 10));
+      const startDay = Number(weekStartDate.slice(8, 10));
       const endDay = Number(weekEnd.slice(8, 10));
-      return `${startDay}–${endDay} ${DATE_FORMAT_MONTH_YEAR.format(parseUtcDate(weekStart))}`;
+      return `${startDay}–${endDay} ${formatMonthYear(weekStartDate)}`;
     }
-    return `${formatDateShort(weekStart)} – ${formatDateShort(weekEnd)} ${weekEnd.slice(0, 4)}`;
+    return `${formatDateShort(weekStartDate)} – ${formatDateShort(weekEnd)} ${weekEnd.slice(0, 4)}`;
   }
 
   function formatDaysLeft(days) {
-    if (days === null || days === undefined) return 'Tarih yok';
-    if (days === 0) return 'Bugün';
-    if (days === 1) return 'Yarın';
-    if (days > 1) return `${days} gün kaldı`;
-    return `${Math.abs(days)} gün önce`;
+    if (days === null || days === undefined) return t('daysLeftNone');
+    if (days === 0) return t('daysLeftToday');
+    if (days === 1) return t('daysLeftTomorrow');
+    if (days > 1) return t('daysLeftFuture', { days });
+    return t('daysLeftPast', { days: Math.abs(days) });
   }
 
   function formatScore(value) {
     if (value === null || value === undefined || Number.isNaN(value)) return '—';
-    return Number(value).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+    return Number(value).toLocaleString(localeCode(), { maximumFractionDigits: 1 });
+  }
+
+  function priorityLabel(level) {
+    if (level === 3) return t('priorityHigh');
+    if (level === 1) return t('priorityLow');
+    return t('priorityMedium');
+  }
+
+  function blockTypeLabel(type) {
+    if (type === 'practice') return t('blockTypePractice');
+    if (type === 'topics') return t('blockTypeTopics');
+    return t('blockTypeReview');
+  }
+
+  function goalCategoryLabel(cat) {
+    if (cat === 'academic') return t('goalCatAcademic');
+    if (cat === 'homework') return t('goalCatHomework');
+    if (cat === 'project') return t('goalCatProject');
+    return t('goalCatPersonal');
+  }
+
+  function localizedDefaultText(value, trDefault, key) {
+    if (!value || value === trDefault || value === I18n.MESSAGES.en[key] || value === I18n.MESSAGES.tr[key]) {
+      return t(key);
+    }
+    return value;
   }
 
   function initials(name) {
-    const words = String(name || 'ÇA')
+    const words = String(name || 'YO')
       .trim()
       .split(/\s+/)
       .filter(Boolean);
-    if (!words.length) return 'ÇA';
+    if (!words.length) return 'YO';
     return words
       .slice(0, 2)
       .map((w) => w[0])
       .join('')
-      .toLocaleUpperCase('tr-TR');
+      .toLocaleUpperCase(localeCode());
   }
 
   // Application state & session context
@@ -118,6 +165,7 @@
   let habitWeekStart = Model.startOfWeek(today);
   let toastTimer = null;
   let timerInterval = null;
+  let stopwatchInterval = null;
   let lastUndoSnapshot = null;
   let installPromptEvent = null;
 
@@ -143,6 +191,13 @@
     return JSON.parse(JSON.stringify(s));
   }
 
+  function ensureStopwatchState() {
+    if (!state.stopwatch || typeof state.stopwatch !== 'object') {
+      state.stopwatch = { status: 'idle', elapsedMs: 0, startedAt: null, laps: [] };
+    }
+    return state.stopwatch;
+  }
+
   function setSaveStatus(text, isWarning = false) {
     const badge = $('#save-status');
     if (!badge) return;
@@ -153,9 +208,9 @@
   function persist(message = '', allowUndo = false, prevSnapshot = null) {
     const ok = storageAvailable ? Storage.saveState(window.localStorage, state) : false;
     if (ok) {
-      setSaveStatus('● Bu tarayıcıya kaydedildi');
+      setSaveStatus(t('saveStatusOk'));
     } else {
-      setSaveStatus('⚠ Yerel depolama kapalı / dolu — JSON yedeği al', true);
+      setSaveStatus(t('saveStatusWarn'), true);
     }
     if (allowUndo && prevSnapshot) {
       lastUndoSnapshot = prevSnapshot;
@@ -177,14 +232,14 @@
         el('button', {
           type: 'button',
           className: 'toast-undo',
-          text: 'Geri al',
+          text: t('undoBtn'),
           onClick: () => {
             if (!lastUndoSnapshot) return;
             state = lastUndoSnapshot;
             lastUndoSnapshot = null;
             Storage.saveState(window.localStorage, state);
             renderAll();
-            showToast('Son işlem geri alındı.');
+            showToast(t('toastUndoDone'));
           }
         })
       );
@@ -194,6 +249,44 @@
     toastTimer = setTimeout(() => {
       toast.classList.remove('visible');
     }, withUndo ? 6000 : 3600);
+  }
+
+  function setLanguage(nextLang) {
+    const normalized = I18n.normalizeLang(nextLang);
+    if (normalized === lang) return;
+    lang = normalized;
+    I18n.saveLanguage(window.localStorage, lang);
+    aiChecked = false;
+    aiSession = null;
+    applyStaticTranslations();
+    renderAll();
+    if (!$('#ai-panel').hidden) {
+      initOnDeviceAI();
+    }
+    showToast(t('toastLangChanged'));
+  }
+
+  function applyStaticTranslations() {
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    $$('[data-i18n]').forEach((node) => {
+      const key = node.getAttribute('data-i18n');
+      if (key) node.textContent = t(key);
+    });
+    $$('[data-i18n-placeholder]').forEach((node) => {
+      const key = node.getAttribute('data-i18n-placeholder');
+      if (key) node.setAttribute('placeholder', t(key));
+    });
+    $$('[data-i18n-aria]').forEach((node) => {
+      const key = node.getAttribute('data-i18n-aria');
+      if (key) node.setAttribute('aria-label', t(key));
+    });
+    if (typeof globalThis.__yorungeApplyTheme === 'function') {
+      globalThis.__yorungeApplyTheme();
+    }
+    $('#lang-btn-tr').classList.toggle('active-filter', lang === 'tr');
+    $('#lang-btn-en').classList.toggle('active-filter', lang === 'en');
+    setSaveStatus(storageAvailable ? t('saveStatusOk') : t('saveStatusClosed'), !storageAvailable);
   }
 
   function activeCourses() {
@@ -212,7 +305,7 @@
     if (!selectEl) return;
     clear(selectEl);
     if (includeGeneral) {
-      selectEl.append(el('option', { value: '', text: 'Genel / Ders dışı' }));
+      selectEl.append(el('option', { value: '', text: t('selectGeneralCourse') }));
     }
     for (const course of activeCourses()) {
       selectEl.append(
@@ -228,7 +321,7 @@
         selectEl.append(
           el('option', {
             value: archivedMatch.id,
-            text: `${archivedMatch.name} (Arşiv)`
+            text: t('distArchivedLabel', { name: archivedMatch.name })
           })
         );
       }
@@ -239,7 +332,7 @@
   function populateTopicSelect(selectEl, courseId, selectedTopicId = '') {
     if (!selectEl) return;
     clear(selectEl);
-    selectEl.append(el('option', { value: '', text: 'Konu seçilmedi (isteğe bağlı)' }));
+    selectEl.append(el('option', { value: '', text: t('selectNoTopic') }));
     const course = findCourse(courseId);
     if (course && Array.isArray(course.topics)) {
       for (const topic of course.topics) {
@@ -257,16 +350,20 @@
   // ==================== RENDERERS ====================
 
   function renderProfileAndHeader() {
-    const name = state.profile.name || 'Çalışma Alanım';
-    const period = state.profile.period || 'Kişisel Öğrenme Planı';
-    const subtitle = state.profile.subtitle || 'Kendi derslerini, konularını ve çalışma ritmini oluştur.';
+    const name = localizedDefaultText(state.profile.name, 'Çalışma Alanım', 'defaultProfileName');
+    const period = localizedDefaultText(state.profile.period, 'Kişisel Öğrenme Planı', 'defaultProfilePeriod');
+    const subtitle = localizedDefaultText(
+      state.profile.subtitle,
+      'Kendi derslerini, konularını ve çalışma ritmini oluştur.',
+      'defaultProfileSubtitle'
+    );
 
     $('#profile-avatar').textContent = initials(name);
     $('#sidebar-name').textContent = name;
     $('#sidebar-period').textContent = period;
     $('#breadcrumb-name').textContent = name;
     $('#breadcrumb-period').textContent = period;
-    $('#today-label').textContent = `BUGÜN · ${formatDateLong(today).toLocaleUpperCase('tr-TR')}`;
+    $('#today-label').textContent = t('todayPrefix', { date: formatDateLong(today).toLocaleUpperCase(localeCode()) });
     $('#intro-subtitle').textContent = subtitle;
   }
 
@@ -278,13 +375,19 @@
     reopenTop.hidden = !dismissed;
 
     const status = Model.getOnboardingStatus(state);
+    const stepLabels = {
+      course: t('onboardingStepCourse'),
+      topic: t('onboardingStepTopic'),
+      plan: t('onboardingStepPlan'),
+      extra: t('onboardingStepExtra')
+    };
     const stepsContainer = $('#onboarding-steps');
     clear(stepsContainer);
     status.steps.forEach((step, idx) => {
       stepsContainer.append(
         el('div', { className: `onboarding-step${step.done ? ' done' : ''}` }, [
           el('span', { className: 'step-badge', text: step.done ? '✓' : String(idx + 1) }),
-          el('span', { text: step.label })
+          el('span', { text: stepLabels[step.id] || step.label })
         ])
       );
     });
@@ -304,56 +407,85 @@
       countDaysEl.textContent = next.daysLeft === 0 ? '0' : String(next.daysLeft);
       countLabelEl.textContent =
         next.daysLeft === 0
-          ? `Bugün: ${next.title}`
-          : `${next.title} (${formatDateShort(next.date)})`;
+          ? t('countdownToday', { title: next.title })
+          : t('countdownNext', { title: next.title, date: formatDateShort(next.date) });
     } else {
       countDaysEl.textContent = '—';
-      countLabelEl.textContent = 'Yaklaşan tarih eklenmedi';
+      countLabelEl.textContent = t('countdownNone');
     }
 
     if (!activeCourses().length) {
-      titleEl.textContent = 'İlk dersini veya öğrenme alanını ekle.';
-      descEl.textContent =
-        'Ders veya öğrenme alanı eklediğinde, öncelik ve yaklaşan tarihlere göre sıradaki en iyi odak önerisi burada görünür.';
-      btnEl.textContent = 'İlk öğrenme alanını ekle ↗';
+      titleEl.textContent = t('focusEmptyTitle');
+      descEl.textContent = t('focusEmptyDesc');
+      btnEl.textContent = t('focusEmptyBtn');
       btnEl.onclick = () => openCourseDialog();
       return;
     }
 
     if (!rec) {
-      titleEl.textContent = 'Aktif konuların tamamlandı. Harika gidiyorsun!';
-      descEl.textContent = 'Yeni konular ekleyebilir, tekrar bloğu planlayabilir veya bir okuma oturumu kaydedebilirsin.';
-      btnEl.textContent = 'Çalışma bloğu planla ↗';
+      titleEl.textContent = t('focusAllDoneTitle');
+      descEl.textContent = t('focusAllDoneDesc');
+      btnEl.textContent = t('focusAllDoneBtn');
       btnEl.onclick = () => openBlockDialog({ date: selectedDate });
       return;
     }
 
     const { course, progress, daysLeft } = rec;
-    const nextTopic = (course.topics || []).find((t) => !t.done);
-    titleEl.textContent = nextTopic ? `${course.name}: ${nextTopic.title}` : `${course.name} üzerine odaklan`;
+    const nextTopic = (course.topics || []).find((tp) => !tp.done);
+    titleEl.textContent = nextTopic
+      ? `${course.name}: ${nextTopic.title}`
+      : t('focusCourseTitle', { course: course.name });
 
     const parts = [];
     if (daysLeft !== null && daysLeft >= 0) {
-      parts.push(`${course.examLabel || 'Hedef tarih'} için ${formatDaysLeft(daysLeft).toLowerCase()}.`);
+      parts.push(
+        t('focusDeadlineHint', {
+          label: course.examLabel || t('targetDateDefault'),
+          days: formatDaysLeft(daysLeft).toLocaleLowerCase(localeCode())
+        })
+      );
     }
     if (progress.topicTotal > 0) {
-      parts.push(`${progress.topicRemaining} konu bekliyor (%${progress.percent} tamamlandı).`);
+      parts.push(t('focusTopicsWaiting', { remaining: progress.topicRemaining, percent: progress.percent }));
     } else {
-      parts.push('Bu alan için ilk konunu ekleyip çalışma bloğu planlayabilirsin.');
+      parts.push(t('focusNoTopicsHint'));
     }
     descEl.textContent = parts.join(' ');
-    btnEl.textContent = 'Bu alan için blok planla ↗';
+    btnEl.textContent = t('focusPlanBtn');
     btnEl.onclick = () =>
       openBlockDialog({
         date: selectedDate,
         courseId: course.id,
         topicId: nextTopic ? nextTopic.id : '',
-        title: nextTopic ? nextTopic.title : `${course.name} çalışma oturumu`
+        title: nextTopic ? nextTopic.title : t('timerCourseSessionTitle', { course: course.name })
       });
   }
 
-  function renderTimer() {
+  function renderTimerAndStopwatch() {
+    const mode = state.ui?.timerMode === 'stopwatch' ? 'stopwatch' : 'session';
+    const isStopwatch = mode === 'stopwatch';
+
+    $('#mode-session-btn').classList.toggle('active', !isStopwatch);
+    $('#mode-session-btn').setAttribute('aria-selected', String(!isStopwatch));
+    $('#mode-stopwatch-btn').classList.toggle('active', isStopwatch);
+    $('#mode-stopwatch-btn').setAttribute('aria-selected', String(isStopwatch));
+
+    $('#session-timer-view').hidden = isStopwatch;
+    $('#stopwatch-view').hidden = !isStopwatch;
+
+    renderSessionTimer();
+    renderStopwatch();
+
+    const sw = ensureStopwatchState();
+    const session = state.activeSession;
     const panel = $('#timer-panel');
+    const isRunning = isStopwatch ? sw.status === 'running' : session?.status === 'running';
+    const isPaused = isStopwatch ? sw.status === 'paused' : session?.status === 'paused';
+    panel.classList.toggle('running', Boolean(isRunning));
+    panel.classList.toggle('paused', Boolean(isPaused));
+  }
+
+  function renderSessionTimer() {
     const courseSelect = $('#timer-course');
     const topicSelect = $('#timer-topic');
     const titleInput = $('#timer-title');
@@ -380,9 +512,6 @@
       titleInput.value = session.title || '';
     }
 
-    panel.classList.toggle('running', isActive && session.status === 'running');
-    panel.classList.toggle('paused', isActive && session.status === 'paused');
-
     startBtn.hidden = isActive;
     pauseBtn.hidden = !isActive || session.status !== 'running';
     resumeBtn.hidden = !isActive || session.status !== 'paused';
@@ -391,8 +520,8 @@
 
     statusPill.className = 'status-pill';
     if (!isActive) {
-      statusPill.textContent = '● Hazır';
-      breakInfo.textContent = 'Mola: 0 dk';
+      statusPill.textContent = t('timerStatusReady');
+      breakInfo.textContent = t('timerBreakMins', { duration: fmtDur(0, true) });
       clockEl.textContent = '00:00:00';
       stopTimerTicker();
       return;
@@ -400,10 +529,10 @@
 
     if (session.status === 'running') {
       statusPill.classList.add('running');
-      statusPill.textContent = '● Çalışılıyor';
+      statusPill.textContent = t('timerStatusRunning');
     } else {
       statusPill.classList.add('paused');
-      statusPill.textContent = '⏸ Molada';
+      statusPill.textContent = t('timerStatusPaused');
     }
     updateTimerClock();
     startTimerTicker();
@@ -417,8 +546,8 @@
     const breakSecs = Math.floor(timing.breakMs / 1000);
     $('#timer-break-info').textContent =
       breakSecs >= 60
-        ? `Mola: ${Model.formatDuration(timing.breakMinutes, true)}`
-        : `Mola: ${breakSecs} sn`;
+        ? t('timerBreakMins', { duration: fmtDur(timing.breakMinutes, true) })
+        : t('timerBreakSecs', { seconds: breakSecs });
   }
 
   function startTimerTicker() {
@@ -432,6 +561,84 @@
     timerInterval = null;
   }
 
+  function renderStopwatch() {
+    const sw = ensureStopwatchState();
+    const statusPill = $('#stopwatch-status-pill');
+    const lapCountEl = $('#stopwatch-lap-count');
+    const startBtn = $('#stopwatch-start');
+    const pauseBtn = $('#stopwatch-pause');
+    const resumeBtn = $('#stopwatch-resume');
+    const lapBtn = $('#stopwatch-lap');
+    const resetBtn = $('#stopwatch-reset');
+    const saveLogBtn = $('#stopwatch-save-log');
+
+    const elapsedMs = Model.computeStopwatchMs(sw, Date.now());
+    const hasTime = elapsedMs > 0 || sw.status !== 'idle';
+
+    startBtn.hidden = sw.status !== 'idle';
+    pauseBtn.hidden = sw.status !== 'running';
+    resumeBtn.hidden = sw.status !== 'paused';
+    lapBtn.hidden = sw.status !== 'running';
+    resetBtn.hidden = !hasTime && sw.laps.length === 0;
+    saveLogBtn.hidden = sw.status === 'idle' && elapsedMs === 0;
+
+    statusPill.className = 'status-pill';
+    if (sw.status === 'running') {
+      statusPill.classList.add('running');
+      statusPill.textContent = t('stopwatchStatusRunning');
+      startStopwatchTicker();
+    } else if (sw.status === 'paused') {
+      statusPill.classList.add('paused');
+      statusPill.textContent = t('stopwatchStatusPaused');
+      stopStopwatchTicker();
+    } else {
+      statusPill.textContent = t('stopwatchStatusReady');
+      stopStopwatchTicker();
+    }
+
+    lapCountEl.textContent = t('stopwatchLapsCount', { count: sw.laps.length });
+    updateStopwatchClock();
+
+    const noLapsEl = $('#stopwatch-no-laps');
+    const scrollEl = $('#stopwatch-laps-scroll');
+    const tbody = $('#stopwatch-laps-body');
+    clear(tbody);
+
+    if (!sw.laps.length) {
+      noLapsEl.hidden = false;
+      scrollEl.hidden = true;
+    } else {
+      noLapsEl.hidden = true;
+      scrollEl.hidden = false;
+      for (const lap of [...sw.laps].reverse()) {
+        tbody.append(
+          el('tr', {}, [
+            el('td', { text: `#${lap.number}` }),
+            el('td', { text: `+${Model.formatStopwatchMs(lap.splitMs)}` }),
+            el('td', { text: Model.formatStopwatchMs(lap.totalMs) })
+          ])
+        );
+      }
+    }
+  }
+
+  function updateStopwatchClock() {
+    const sw = ensureStopwatchState();
+    const ms = Model.computeStopwatchMs(sw, Date.now());
+    $('#stopwatch-clock').textContent = Model.formatStopwatchMs(ms);
+  }
+
+  function startStopwatchTicker() {
+    if (stopwatchInterval) return;
+    stopwatchInterval = setInterval(updateStopwatchClock, 100);
+  }
+
+  function stopStopwatchTicker() {
+    if (!stopwatchInterval) return;
+    clearInterval(stopwatchInterval);
+    stopwatchInterval = null;
+  }
+
   function renderStats() {
     const todayStats = Model.getDailyStats(state, today);
     const currentWeekStart = Model.startOfWeek(today);
@@ -441,42 +648,43 @@
     const overall = Model.getOverallProgress(state);
     const weeklyTarget = Model.getWeeklyTargetMinutes(state);
 
-    $('#stat-today-time').textContent = Model.formatDuration(todayStats.doneMinutes, true);
+    $('#stat-today-time').textContent = fmtDur(todayStats.doneMinutes, true);
     const todayParts = [];
-    if (todayStats.doneSessions > 0) todayParts.push(`${todayStats.doneSessions} oturum`);
+    if (todayStats.doneSessions > 0) todayParts.push(t('statSessions', { count: todayStats.doneSessions }));
     if (todayStats.plannedMinutes > 0) {
-      todayParts.push(`${Model.formatDuration(todayStats.plannedMinutes, true)} planlı kaldı`);
+      todayParts.push(t('statPlannedLeft', { duration: fmtDur(todayStats.plannedMinutes, true) }));
     }
     if (state.profile.dailyGoalMinutes > 0) {
       const pct = Math.min(100, Math.round((todayStats.doneMinutes / state.profile.dailyGoalMinutes) * 100));
-      todayParts.push(`Günlük hedef %${pct}`);
+      todayParts.push(t('statDailyGoalPct', { percent: pct }));
     }
-    $('#stat-today-detail').textContent = todayParts.length ? todayParts.join(' · ') : 'Henüz kayıt yok';
+    $('#stat-today-detail').textContent = todayParts.length ? todayParts.join(' · ') : t('statTodayEmpty');
 
-    $('#stat-week-time').textContent = Model.formatDuration(weekTotals.doneMinutes, true);
+    $('#stat-week-time').textContent = fmtDur(weekTotals.doneMinutes, true);
     if (weeklyTarget > 0) {
       const goalPct = Math.min(999, Math.round((weekTotals.doneMinutes / weeklyTarget) * 100));
-      $('#stat-week-goal').textContent = `Haftalık hedef %${goalPct} (${Model.formatDuration(weeklyTarget, true)})`;
+      $('#stat-week-goal').textContent = t('statWeekGoalPct', { percent: goalPct, target: fmtDur(weeklyTarget, true) });
     } else {
       $('#stat-week-goal').textContent =
-        weekTotals.sessions > 0 ? `${weekTotals.sessions} net oturum` : 'Haftalık hedef belirlenmedi';
+        weekTotals.sessions > 0 ? t('statWeekSessions', { count: weekTotals.sessions }) : t('statWeekGoalNone');
     }
 
-    $('#stat-progress').textContent = `%${overall.percent}`;
-    $('#stat-units').textContent = `${overall.done} / ${overall.total} konu ve adım`;
+    $('#stat-progress').textContent = lang === 'en' ? `${overall.percent}%` : `%${overall.percent}`;
+    $('#stat-units').textContent = t('statUnits', { done: overall.done, total: overall.total });
 
     const active = activeCourses();
     const archivedCount = archivedCourses().length;
     $('#stat-courses-count').textContent = String(active.length);
     $('#stat-remaining-detail').textContent =
       archivedCount > 0
-        ? `${overall.remaining} bekleyen adım · ${archivedCount} arşiv`
-        : `${overall.remaining} bekleyen adım`;
+        ? t('statRemainingArchived', { count: overall.remaining, archived: archivedCount })
+        : t('statRemaining', { count: overall.remaining });
   }
 
   function renderSchedule() {
     $('#week-label').textContent = formatWeekLabel(weekStart);
 
+    const dayNames = DAYS_SHORT[lang] || DAYS_SHORT.tr;
     const weekGrid = $('#week-grid');
     clear(weekGrid);
     for (let i = 0; i < 7; i += 1) {
@@ -516,7 +724,7 @@
             }
           },
           [
-            el('span', { text: TR_DAYS_SHORT[i] }),
+            el('span', { text: dayNames[i] }),
             el('strong', { text: String(Number(dateStr.slice(8, 10))) }),
             dots
           ]
@@ -526,7 +734,10 @@
 
     const dayStats = Model.getDailyStats(state, selectedDate);
     $('#day-title').textContent = formatDateLong(selectedDate);
-    $('#day-total').textContent = `Planlanan: ${Model.formatDuration(dayStats.plannedTotalMinutes, true)} · Gerçekleşen net: ${Model.formatDuration(dayStats.doneMinutes, true)}`;
+    $('#day-total').textContent = t('daySummary', {
+      planned: fmtDur(dayStats.plannedTotalMinutes, true),
+      done: fmtDur(dayStats.doneMinutes, true)
+    });
 
     const listEl = $('#block-list');
     clear(listEl);
@@ -539,8 +750,8 @@
     if (!blocks.length && !logs.length) {
       listEl.append(
         el('div', { className: 'empty-blocks' }, [
-          el('strong', { text: 'Bu gün için henüz çalışma bloğu veya kayıt yok.' }),
-          el('span', { text: 'Yukarıdan çalışma bloğu planlayabilir veya canlı zamanlayıcıyla oturum başlatabilirsin.' })
+          el('strong', { text: t('emptyBlocksTitle') }),
+          el('span', { text: t('emptyBlocksDesc') })
         ])
       );
     } else {
@@ -548,16 +759,16 @@
         const course = findCourse(block.courseId);
         const color = course?.color || Model.DEFAULT_COURSE_COLOR;
         const status = Model.normalizeBlockStatus(block);
-        const topic = course?.topics?.find((t) => t.id === block.topicId);
+        const topic = course?.topics?.find((tp) => tp.id === block.topicId);
 
         const rowClasses = ['block-row'];
         if (status === 'done') rowClasses.push('done');
         if (status === 'missed') rowClasses.push('missed');
 
         const metaChildren = [
-          el('strong', { text: course ? course.short || course.name : 'Genel' }),
-          el('span', { text: `· ${Model.BLOCK_TYPES[block.type] || 'Çalışma'}` }),
-          el('span', { text: `· Plan: ${Model.formatDuration(block.duration, true)}` })
+          el('strong', { text: course ? course.short || course.name : t('blockGeneral') }),
+          el('span', { text: `· ${blockTypeLabel(block.type)}` }),
+          el('span', { text: `· ${t('blockPlanPrefix', { duration: fmtDur(block.duration, true) })}` })
         ];
 
         if (status === 'done') {
@@ -565,17 +776,20 @@
           metaChildren.push(
             el('span', {
               className: 'status-pill running',
-              text: actual !== block.duration ? `Tamamlandı (${Model.formatDuration(actual, true)})` : 'Tamamlandı'
+              text:
+                actual !== block.duration
+                  ? t('blockStatusDoneActual', { actual: fmtDur(actual, true) })
+                  : t('blockStatusDone')
             })
           );
         } else if (status === 'missed') {
-          metaChildren.push(el('span', { className: 'status-pill missed', text: 'Tamamlanmadı' }));
+          metaChildren.push(el('span', { className: 'status-pill missed', text: t('blockStatusMissed') }));
         } else {
-          metaChildren.push(el('span', { className: 'status-pill', text: 'Planlandı' }));
+          metaChildren.push(el('span', { className: 'status-pill', text: t('blockStatusPlanned') }));
         }
 
         if (topic) {
-          metaChildren.push(el('span', { text: `· Konu: ${topic.title}` }));
+          metaChildren.push(el('span', { text: `· ${t('blockTopicPrefix', { title: topic.title })}` }));
         }
         if (block.note) {
           metaChildren.push(el('span', { text: `· ${block.note}` }));
@@ -585,7 +799,7 @@
           type: 'checkbox',
           className: 'check',
           checked: status === 'done',
-          'aria-label': `${block.title} bloğunu tamamlandı olarak işaretle`,
+          'aria-label': t('markDoneAria', { title: block.title }),
           onChange: () => {
             const snap = cloneState(state);
             const target = state.blocks.find((b) => b.id === block.id);
@@ -593,7 +807,7 @@
             const nextDone = Model.normalizeBlockStatus(target) !== 'done';
             target.done = nextDone;
             target.status = nextDone ? 'done' : 'planned';
-            persist(nextDone ? 'Blok tamamlandı olarak işaretlendi.' : 'Blok tekrar planlandı durumuna alındı.', true, snap);
+            persist(nextDone ? t('toastBlockDone') : t('toastBlockPlanned'), true, snap);
             renderAll();
           }
         });
@@ -609,7 +823,7 @@
             el('button', {
               type: 'button',
               className: 'edit-block',
-              'aria-label': `${block.title} bloğunu düzenle`,
+              'aria-label': t('editAria', { title: block.title }),
               text: '✎',
               onClick: () => openBlockDialog(block)
             })
@@ -621,14 +835,15 @@
         const course = findCourse(log.courseId);
         const color = course?.color || Model.DEFAULT_COURSE_COLOR;
         const metaParts = [
-          el('strong', { text: course ? course.short || course.name : 'Genel' }),
-          el('span', { text: log.kind === 'class' ? '· Ders / Eğitim' : '· Net oturum kaydı' }),
-          el('span', { text: `· Net: ${Model.formatDuration(log.minutes, true)}` })
+          el('strong', { text: course ? course.short || course.name : t('blockGeneral') }),
+          el('span', { text: `· ${log.kind === 'class' ? t('blockLogClass') : t('blockLogStudy')}` }),
+          el('span', { text: `· ${t('blockNetPrefix', { duration: fmtDur(log.minutes, true) })}` })
         ];
         if (log.breakMinutes > 0) {
-          metaParts.push(el('span', { text: `· Mola: ${Model.formatDuration(log.breakMinutes, true)}` }));
+          metaParts.push(el('span', { text: `· ${t('blockBreakPrefix', { duration: fmtDur(log.breakMinutes, true) })}` }));
         }
-        const timeRange = log.startTime && log.endTime ? `${log.startTime}–${log.endTime}` : log.startTime || 'Kayıt';
+        const timeRange =
+          log.startTime && log.endTime ? `${log.startTime}–${log.endTime}` : log.startTime || t('blockLogTimeFallback');
 
         listEl.append(
           el('div', { className: 'block-row study-log-row', style: { '--course': color } }, [
@@ -640,7 +855,7 @@
             el('button', {
               type: 'button',
               className: 'edit-block',
-              'aria-label': `${log.title} kaydını düzenle`,
+              'aria-label': t('editAria', { title: log.title }),
               text: '✎',
               onClick: () => openLogDialog(log)
             })
@@ -672,12 +887,12 @@
           el('button', {
             type: 'button',
             className: 'topic-edit',
-            'aria-label': `${todo.title} görevini sil`,
+            'aria-label': t('deleteAria', { title: todo.title }),
             text: '×',
             onClick: () => {
-              state.dailyTodos[selectedDate] = (state.dailyTodos[selectedDate] || []).filter((t) => t.id !== todo.id);
+              state.dailyTodos[selectedDate] = (state.dailyTodos[selectedDate] || []).filter((td) => td.id !== todo.id);
               if (!state.dailyTodos[selectedDate].length) delete state.dailyTodos[selectedDate];
-              persist('Günlük görev silindi.');
+              persist(t('toastTodoDeleted'));
               renderSchedule();
             }
           })
@@ -692,30 +907,28 @@
     const courses = activeCourses();
 
     if (!courses.length) {
-      list.append(
-        el('div', { className: 'empty-blocks' }, [
-          el('span', { text: 'Henüz aktif ders veya öğrenme alanı yok. Eklediğin alanları buradan önceliklendirebilirsin.' })
-        ])
-      );
-      $('#desk-note-title').textContent = 'Öncelik ve denge';
-      $('#desk-note-body').textContent = 'Ders veya öğrenme alanı eklediğinde en yakın tarih ve odak dengesi burada görünür.';
+      list.append(el('div', { className: 'empty-blocks' }, [el('span', { text: t('priorityEmpty') })]));
+      $('#desk-note-title').textContent = t('deskNoteDefaultTitle');
+      $('#desk-note-body').textContent = t('deskNoteDefaultBody');
     } else {
-      const sorted = [...courses].sort((a, b) => (b.priority || 2) - (a.priority || 2) || a.name.localeCompare(b.name, 'tr'));
+      const sorted = [...courses].sort(
+        (a, b) => (b.priority || 2) - (a.priority || 2) || a.name.localeCompare(b.name, localeCode())
+      );
       for (const course of sorted) {
         const select = el(
           'select',
           {
-            'aria-label': `${course.name} önceliği`,
+            'aria-label': t('prioritySelectAria', { course: course.name }),
             onChange: (event) => {
               course.priority = Number(event.target.value);
-              persist(`${course.name} önceliği güncellendi.`);
+              persist(t('toastPriorityUpdated', { course: course.name }));
               renderAll();
             }
           },
           [
-            el('option', { value: '3', text: 'Yüksek', selected: course.priority === 3 }),
-            el('option', { value: '2', text: 'Orta', selected: course.priority === 2 }),
-            el('option', { value: '1', text: 'Düşük', selected: course.priority === 1 })
+            el('option', { value: '3', text: t('priorityHigh'), selected: course.priority === 3 }),
+            el('option', { value: '2', text: t('priorityMedium'), selected: course.priority === 2 }),
+            el('option', { value: '1', text: t('priorityLow'), selected: course.priority === 1 })
           ]
         );
         list.append(
@@ -729,15 +942,17 @@
 
       const { upcoming } = Model.getMilestonesSplit(state, today);
       if (upcoming.length > 0) {
-        $('#desk-note-title').textContent = `En yakın tarih: ${formatDaysLeft(upcoming[0].daysLeft)}`;
-        $('#desk-note-body').textContent = `${upcoming[0].title} (${formatDateShort(upcoming[0].date)}). Yüksek öncelikli alanlara bu hafta öncelik verebilirsin.`;
+        $('#desk-note-title').textContent = t('deskNoteNearestTitle', { days: formatDaysLeft(upcoming[0].daysLeft) });
+        $('#desk-note-body').textContent = t('deskNoteNearestBody', {
+          title: upcoming[0].title,
+          date: formatDateShort(upcoming[0].date)
+        });
       } else {
-        $('#desk-note-title').textContent = 'Ritim dengesi';
-        $('#desk-note-body').textContent = `${courses.length} aktif öğrenme alanın var. Haftalık çalışma bloklarıyla düzenli ilerleyebilirsin.`;
+        $('#desk-note-title').textContent = t('deskNoteBalanceTitle');
+        $('#desk-note-body').textContent = t('deskNoteBalanceBody', { count: courses.length });
       }
     }
 
-    // Planned blocks distribution for the selected week
     const weekEnd = Model.addDays(weekStart, 6);
     const weekBlocks = (state.blocks || []).filter((b) => b.date >= weekStart && b.date <= weekEnd);
     const byCourse = new Map();
@@ -748,14 +963,14 @@
       totalPlanned += Number(block.duration) || 0;
     }
 
-    $('#mix-total').textContent = `${Model.formatDuration(totalPlanned, true)} (seçili hafta)`;
+    $('#mix-total').textContent = t('focusMixTotal', { duration: fmtDur(totalPlanned, true) });
     const mixBar = $('#mix-bar');
     const mixLegend = $('#mix-legend');
     clear(mixBar);
     clear(mixLegend);
 
     if (totalPlanned === 0) {
-      mixLegend.append(el('span', { text: 'Seçili hafta için planlanmış blok yok.' }));
+      mixLegend.append(el('span', { text: t('focusMixEmpty') }));
       return;
     }
 
@@ -767,7 +982,7 @@
       mixLegend.append(
         el('span', {}, [
           el('i', { style: { '--course': color } }),
-          `${course ? course.short || course.name : 'Genel'} (${Model.formatDuration(mins, true)})`
+          `${course ? course.short || course.name : t('blockGeneral')} (${fmtDur(mins, true)})`
         ])
       );
     }
@@ -783,8 +998,8 @@
     const archived = archivedCourses();
     const toggleBtn = $('#toggle-archived-courses');
     toggleBtn.textContent = showArchived
-      ? `Aktif alanları göster (${activeCourses().length})`
-      : `Arşivlenenler (${archived.length})`;
+      ? t('showActive', { count: activeCourses().length })
+      : t('showArchived', { count: archived.length });
     toggleBtn.classList.toggle('active-filter', showArchived);
 
     const grid = $('#course-cards');
@@ -792,30 +1007,24 @@
 
     const list = (showArchived ? archived : activeCourses()).slice();
     if (sortMode === 'name') {
-      list.sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+      list.sort((a, b) => a.name.localeCompare(b.name, localeCode()));
     } else {
-      list.sort((a, b) => (b.priority || 2) - (a.priority || 2) || a.name.localeCompare(b.name, 'tr'));
+      list.sort((a, b) => (b.priority || 2) - (a.priority || 2) || a.name.localeCompare(b.name, localeCode()));
     }
 
     if (!list.length) {
       grid.append(
         el('div', { className: 'empty-blocks', style: { gridColumn: '1 / -1' } }, [
-          el('strong', {
-            text: showArchived
-              ? 'Arşivlenmiş ders veya öğrenme alanı yok.'
-              : 'Henüz ders veya öğrenme alanı eklemedin.'
-          }),
+          el('strong', { text: showArchived ? t('emptyArchivedTitle') : t('emptyCoursesTitle') }),
           el('p', {
             style: { margin: '6px 0 12px' },
-            text: showArchived
-              ? 'Tamamladığın veya ara verdiğin dersleri arşivlediğinde geçmiş çalışma raporların korunur.'
-              : 'İngilizce, Yazılım, ALES, üniversite dersi veya kitap okuma gibi istediğin herhangi bir öğrenme alanı oluşturabilirsin.'
+            text: showArchived ? t('emptyArchivedDesc') : t('emptyCoursesDesc')
           }),
           !showArchived
             ? el('button', {
                 type: 'button',
                 className: 'button primary',
-                text: '＋ İlk dersini / öğrenme alanını ekle',
+                text: t('onboardingAddCourse'),
                 onClick: () => openCourseDialog()
               })
             : null
@@ -830,21 +1039,23 @@
 
       const metaParts = [];
       if (course.period) metaParts.push(course.period);
-      metaParts.push(`Öncelik: ${Model.PRIORITY_LABELS[course.priority] || 'Orta'}`);
+      metaParts.push(t('metaPriority', { level: priorityLabel(course.priority) }));
       if (course.weeklyTargetMinutes > 0) {
-        metaParts.push(`Haftalık hedef: ${Model.formatDuration(course.weeklyTargetMinutes, true)}`);
+        metaParts.push(t('metaWeeklyTarget', { duration: fmtDur(course.weeklyTargetMinutes, true) }));
       }
-      if (course.ects > 0) metaParts.push(`${course.ects} AKTS`);
+      if (course.ects > 0) metaParts.push(t('metaEcts', { ects: course.ects }));
       if (course.examDate) {
         const dLeft = Model.dayDifference(today, course.examDate);
-        metaParts.push(`${course.examLabel || 'Tarih'}: ${formatDateShort(course.examDate)} (${formatDaysLeft(dLeft)})`);
+        metaParts.push(
+          `${course.examLabel || t('targetDateDefault')}: ${formatDateShort(course.examDate)} (${formatDaysLeft(dLeft)})`
+        );
       }
 
       const headerActions = [
         el('button', {
           type: 'button',
           className: 'small-button',
-          text: 'Düzenle',
+          text: t('editBtn'),
           onClick: () => openCourseDialog(course)
         })
       ];
@@ -854,24 +1065,25 @@
           el('button', {
             type: 'button',
             className: 'small-button',
-            text: 'Arşivden çıkar',
+            text: t('unarchiveBtn'),
             onClick: () => {
               course.archived = false;
-              persist(`${course.name} tekrar aktif alanlara alındı.`);
+              persist(t('toastCourseUnarchived', { course: course.name }));
               renderAll();
             }
           })
         );
       }
 
+      const pctText = lang === 'en' ? `${progress.percent}%` : `%${progress.percent}`;
       const cardChildren = [
         el('div', { className: 'workload-card-header' }, [
           el('div', {}, [
             el('span', {
               className: 'course-tag',
               text: course.archived
-                ? `${course.short || 'ALAN'} · ARŞİV`
-                : course.short || course.name.slice(0, 6).toLocaleUpperCase('tr-TR')
+                ? `${course.short || t('tagDefaultArea')} · ${t('tagArchivedSuffix')}`
+                : course.short || course.name.slice(0, 6).toLocaleUpperCase(localeCode())
             }),
             el('h3', { text: course.name }),
             el('p', { text: metaParts.join(' · ') })
@@ -886,27 +1098,25 @@
 
       cardChildren.push(
         el('div', { className: 'workload-summary' }, [
-          el('span', { text: `${progress.topicDone} / ${progress.topicTotal} konu tamamlandı` }),
-          el('strong', { text: `%${progress.percent}` })
+          el('span', { text: t('topicsDoneSummary', { done: progress.topicDone, total: progress.topicTotal }) }),
+          el('strong', { text: pctText })
         ]),
-        el('div', { className: 'progress-track' }, [
-          el('span', { style: { width: `${progress.percent}%` } })
-        ])
+        el('div', { className: 'progress-track' }, [el('span', { style: { width: `${progress.percent}%` } })])
       );
 
-      // Topics header + list
-      const topicsHeader = el('div', { className: 'topics-title' }, [
-        el('span', { text: 'KONULAR VE ALT BAŞLIKLAR' }),
-        !course.archived
-          ? el('button', {
-              type: 'button',
-              className: 'text-button',
-              text: '＋ Konu ekle',
-              onClick: () => openTopicDialog(course.id)
-            })
-          : null
-      ]);
-      cardChildren.push(topicsHeader);
+      cardChildren.push(
+        el('div', { className: 'topics-title' }, [
+          el('span', { text: t('topicsSectionTitle') }),
+          !course.archived
+            ? el('button', {
+                type: 'button',
+                className: 'text-button',
+                text: t('addTopicBtn'),
+                onClick: () => openTopicDialog(course.id)
+              })
+            : null
+        ])
+      );
 
       const topics = course.topics || [];
       if (!topics.length) {
@@ -914,7 +1124,7 @@
           el('p', {
             className: 'section-caption',
             style: { marginBottom: '8px' },
-            text: 'Henüz konu eklenmedi. Konuları ekleyip yukarı/aşağı sıralayabilirsin.'
+            text: t('emptyTopicsDesc')
           })
         );
       } else {
@@ -922,10 +1132,12 @@
           const checkId = `topic-${topic.id}`;
           const subBadges = [];
           if (!topic.done && topic.progress > 0) {
-            subBadges.push(el('span', { className: 'partial-pill', text: `%${topic.progress}` }));
+            subBadges.push(
+              el('span', { className: 'partial-pill', text: lang === 'en' ? `${topic.progress}%` : `%${topic.progress}` })
+            );
           }
           if (topic.targetMinutes > 0) {
-            subBadges.push(el('span', { className: 'due-pill', text: Model.formatDuration(topic.targetMinutes, true) }));
+            subBadges.push(el('span', { className: 'due-pill', text: fmtDur(topic.targetMinutes, true) }));
           }
           if (topic.targetDate) {
             subBadges.push(el('span', { className: 'due-pill', text: formatDateShort(topic.targetDate) }));
@@ -957,7 +1169,7 @@
                   type: 'button',
                   className: 'topic-edit',
                   disabled: idx === 0,
-                  'aria-label': `${topic.title} konusunu yukarı taşı`,
+                  'aria-label': t('moveUpAria', { title: topic.title }),
                   text: '↑',
                   onClick: () => moveTopic(course.id, idx, -1)
                 }),
@@ -965,14 +1177,14 @@
                   type: 'button',
                   className: 'topic-edit',
                   disabled: idx === topics.length - 1,
-                  'aria-label': `${topic.title} konusunu aşağı taşı`,
+                  'aria-label': t('moveDownAria', { title: topic.title }),
                   text: '↓',
                   onClick: () => moveTopic(course.id, idx, 1)
                 }),
                 el('button', {
                   type: 'button',
                   className: 'topic-edit',
-                  'aria-label': `${topic.title} konusunu düzenle`,
+                  'aria-label': t('editAria', { title: topic.title }),
                   text: '✎',
                   onClick: () => openTopicDialog(course.id, topic)
                 })
@@ -988,7 +1200,7 @@
           min: '0',
           max: String(progress.exerciseTarget),
           value: String(progress.exerciseCompleted),
-          'aria-label': `${course.name} çözülen soru sayısı`,
+          'aria-label': t('exerciseInputAria', { course: course.name }),
           onChange: (event) => {
             const val = Math.max(0, Math.min(progress.exerciseTarget, Math.round(Number(event.target.value) || 0)));
             course.exerciseCompleted = val;
@@ -1000,13 +1212,13 @@
         cardChildren.push(
           el('div', { className: 'exercise-panel' }, [
             el('div', { className: 'exercise-heading' }, [
-              el('strong', { text: 'Soru / Alıştırma Takibi' }),
+              el('strong', { text: t('exerciseTitle') }),
               el('span', { text: `${progress.exerciseCompleted} / ${progress.exerciseTarget}` })
             ]),
             el('div', { className: 'counter' }, [
               el('button', {
                 type: 'button',
-                'aria-label': 'Azalt',
+                'aria-label': t('decreaseAria'),
                 text: '−',
                 onClick: () => {
                   course.exerciseCompleted = Math.max(0, (course.exerciseCompleted || 0) - 1);
@@ -1017,7 +1229,7 @@
               counterInput,
               el('button', {
                 type: 'button',
-                'aria-label': 'Artır',
+                'aria-label': t('increaseAria'),
                 text: '+',
                 onClick: () => {
                   course.exerciseCompleted = Math.min(progress.exerciseTarget, (course.exerciseCompleted || 0) + 1);
@@ -1025,7 +1237,7 @@
                   renderAll();
                 }
               }),
-              el('span', { className: 'exercise-left', text: `${progress.exerciseRemaining} kaldı` })
+              el('span', { className: 'exercise-left', text: t('exerciseLeft', { count: progress.exerciseRemaining }) })
             ])
           ])
         );
@@ -1051,9 +1263,9 @@
     if (targetIdx < 0 || targetIdx >= course.topics.length) return;
     const [item] = course.topics.splice(index, 1);
     course.topics.splice(targetIdx, 0, item);
-    persist('Konu sırası güncellendi.');
+    persist(t('toastTopicReordered'));
     renderCourses();
-    renderTimer();
+    renderSessionTimer();
   }
 
   function renderStudyHistoryAndReports() {
@@ -1068,28 +1280,28 @@
     const monthTotals = Model.getPeriodTotals(historyRows, monthStart, monthEnd);
     const allTotals = Model.getPeriodTotals(historyRows, null, null);
 
-    $('#history-total').textContent = `${Model.formatDuration(allTotals.doneMinutes, true)} net`;
-    $('#study-week-total').textContent = Model.formatDuration(weekTotals.doneMinutes, true);
-    $('#study-week-detail').textContent = `${weekTotals.sessions} oturum · ${formatWeekLabel(currentWeekStart)}`;
+    $('#history-total').textContent = t('historyTotalNet', { duration: fmtDur(allTotals.doneMinutes, true) });
+    $('#study-week-total').textContent = fmtDur(weekTotals.doneMinutes, true);
+    $('#study-week-detail').textContent = `${t('statSessions', { count: weekTotals.sessions })} · ${formatWeekLabel(currentWeekStart)}`;
 
-    $('#study-month-total').textContent = Model.formatDuration(monthTotals.doneMinutes, true);
-    $('#study-month-detail').textContent = `${monthTotals.sessions} oturum · ${DATE_FORMAT_MONTH_YEAR.format(parseUtcDate(today))}`;
+    $('#study-month-total').textContent = fmtDur(monthTotals.doneMinutes, true);
+    $('#study-month-detail').textContent = `${t('statSessions', { count: monthTotals.sessions })} · ${formatMonthYear(today)}`;
 
-    $('#study-plan-vs-actual').textContent = `${Model.formatDuration(weekTotals.plannedTotalMinutes, true)} / ${Model.formatDuration(weekTotals.doneMinutes, true)}`;
+    $('#study-plan-vs-actual').textContent = `${fmtDur(weekTotals.plannedTotalMinutes, true)} / ${fmtDur(weekTotals.doneMinutes, true)}`;
     if (weekTotals.plannedTotalMinutes > 0) {
       const ratio = Math.round((weekTotals.doneMinutes / weekTotals.plannedTotalMinutes) * 100);
-      $('#study-plan-vs-actual-detail').textContent = `Planlanan blokların %${ratio} kadar net süre gerçekleşti`;
+      $('#study-plan-vs-actual-detail').textContent = t('periodPlanRatio', { percent: ratio });
     } else {
-      $('#study-plan-vs-actual-detail').textContent = 'Bu hafta için planlanmış blok yok';
+      $('#study-plan-vs-actual-detail').textContent = t('periodPlanNone');
     }
 
-    $('#study-all-total').textContent = Model.formatDuration(allTotals.doneMinutes, true);
+    $('#study-all-total').textContent = fmtDur(allTotals.doneMinutes, true);
     $('#study-all-detail').textContent =
       allTotals.classMinutes > 0
-        ? `${allTotals.sessions} oturum · +${Model.formatDuration(allTotals.classMinutes, true)} ders/eğitim`
-        : `${allTotals.sessions} toplam çalışma oturumu`;
+        ? t('periodAllWithClass', { sessions: allTotals.sessions, classDuration: fmtDur(allTotals.classMinutes, true) })
+        : t('periodAllSessions', { sessions: allTotals.sessions });
 
-    // Last 4 weeks chart (honest zeros if empty)
+    // Last 4 weeks chart
     const fourWeeks = Model.getLastFourWeeks(state, today);
     const maxWeekMins = Math.max(60, ...fourWeeks.map((w) => w.doneMinutes));
     const chartEl = $('#four-week-chart');
@@ -1099,43 +1311,44 @@
       const rangeLabel = `${formatDateShort(wk.startDate)}–${formatDateShort(wk.endDate)}`;
       chartEl.append(
         el('div', { className: 'week-bar-col' }, [
-          el('span', { className: 'week-bar-val', text: Model.formatDuration(wk.doneMinutes, true) }),
-          el('div', { className: 'week-bar-track', title: `${rangeLabel}: ${Model.formatDuration(wk.doneMinutes)}` }, [
+          el('span', { className: 'week-bar-val', text: fmtDur(wk.doneMinutes, true) }),
+          el('div', { className: 'week-bar-track', title: `${rangeLabel}: ${fmtDur(wk.doneMinutes)}` }, [
             el('div', {
               className: 'week-bar-fill',
-              style: {
-                height: `${heightPct}%`,
-                opacity: wk.doneMinutes > 0 ? '1' : '0.25'
-              }
+              style: { height: `${heightPct}%`, opacity: wk.doneMinutes > 0 ? '1' : '0.25' }
             })
           ]),
-          el('span', { className: 'week-bar-label', text: wk.isCurrent ? `Bu hafta\n(${rangeLabel})` : rangeLabel })
+          el('span', {
+            className: 'week-bar-label',
+            text: wk.isCurrent ? t('fourWeekCurrent', { range: rangeLabel }) : rangeLabel
+          })
         ])
       );
     }
 
-    // Course time distribution (preserves archived courses)
+    // Course time distribution
     const dist = Model.getCourseTimeDistribution(state);
     const distEl = $('#course-dist-list');
     clear(distEl);
     if (!dist.length) {
-      distEl.append(
-        el('p', {
-          className: 'section-caption',
-          text: 'Henüz tamamlanmış çalışma kaydı yok. Zamanlayıcıyı bitirdiğinde veya bir bloğu tamamladığında dağılım burada oluşur.'
-        })
-      );
+      distEl.append(el('p', { className: 'section-caption', text: t('courseDistEmpty') }));
     } else {
       for (const row of dist) {
+        const courseObj = row.courseId === '__general__' ? null : findCourse(row.courseId);
+        const displayName = courseObj
+          ? courseObj.archived
+            ? t('distArchivedLabel', { name: courseObj.name })
+            : courseObj.name
+          : t('distGeneralLabel');
+        const pctStr = lang === 'en' ? `${row.percent}%` : `%${row.percent}`;
+
         distEl.append(
           el('div', { style: { '--course': row.color } }, [
             el('div', { className: 'dist-row-head' }, [
-              el('strong', { text: row.name }),
-              el('span', { text: `${Model.formatDuration(row.minutes, true)} (%${row.percent})` })
+              el('strong', { text: displayName }),
+              el('span', { text: `${fmtDur(row.minutes, true)} (${pctStr})` })
             ]),
-            el('div', { className: 'progress-track' }, [
-              el('span', { style: { width: `${row.percent}%` } })
-            ])
+            el('div', { className: 'progress-track' }, [el('span', { style: { width: `${row.percent}%` } })])
           ])
         );
       }
@@ -1145,23 +1358,14 @@
     const tbody = $('#history-rows');
     clear(tbody);
     if (!historyRows.length) {
-      tbody.append(
-        el('tr', {}, [
-          el('td', {
-            colSpan: 3,
-            className: 'history-empty',
-            text: 'Henüz çalışma kaydı yok. Zamanlayıcı ile oturum kaydedebilir veya manuel süre ekleyebilirsin.'
-          })
-        ])
-      );
+      tbody.append(el('tr', {}, [el('td', { colSpan: 3, className: 'history-empty', text: t('historyEmpty') })]));
       return;
     }
 
     for (const row of historyRows) {
-      const detailParts = [];
-      detailParts.push(`Planlanan: ${Model.formatDuration(row.plannedTotalMinutes, true)}`);
-      if (row.doneSessions > 0) detailParts.push(`${row.doneSessions} oturum`);
-      if (row.classMinutes > 0) detailParts.push(`+${Model.formatDuration(row.classMinutes, true)} ders/eğitim`);
+      const detailParts = [t('blockPlanPrefix', { duration: fmtDur(row.plannedTotalMinutes, true) })];
+      if (row.doneSessions > 0) detailParts.push(t('statSessions', { count: row.doneSessions }));
+      if (row.classMinutes > 0) detailParts.push(`+${fmtDur(row.classMinutes, true)} ${t('blockLogClass')}`);
 
       tbody.append(
         el('tr', { className: row.date === today ? 'history-today' : '' }, [
@@ -1169,7 +1373,10 @@
             el('button', {
               type: 'button',
               className: 'history-day',
-              text: row.date === today ? `${formatDateLong(row.date)} (Bugün)` : formatDateLong(row.date),
+              text:
+                row.date === today
+                  ? t('historyTodaySuffix', { date: formatDateLong(row.date) })
+                  : formatDateLong(row.date),
               onClick: () => {
                 selectedDate = row.date;
                 weekStart = Model.startOfWeek(row.date);
@@ -1178,19 +1385,14 @@
               }
             })
           ]),
-          el('td', {}, [
-            el('span', { className: 'history-duration', text: Model.formatDuration(row.doneMinutes, true) })
-          ]),
-          el('td', {}, [
-            el('span', { className: 'history-detail', text: detailParts.join(' · ') })
-          ])
+          el('td', {}, [el('span', { className: 'history-duration', text: fmtDur(row.doneMinutes, true) })]),
+          el('td', {}, [el('span', { className: 'history-detail', text: detailParts.join(' · ') })])
         ])
       );
     }
   }
 
   function renderReadingAndHabits() {
-    // Books list
     const bookListEl = $('#book-list');
     clear(bookListEl);
     const books = state.readingBooks || [];
@@ -1198,8 +1400,8 @@
     if (!books.length) {
       bookListEl.append(
         el('div', { className: 'empty-blocks', style: { gridColumn: '1 / -1' } }, [
-          el('strong', { text: 'Henüz kitap veya okuma listesi eklemedin.' }),
-          el('span', { text: 'Okuduğun kitapları ekleyip günlük sayfa ve dakika kayıtlarıyla okuma alışkanlığını izleyebilirsin.' })
+          el('strong', { text: t('emptyBooksTitle') }),
+          el('span', { text: t('emptyBooksDesc') })
         ])
       );
     } else {
@@ -1207,15 +1409,15 @@
         const prog = Model.getBookProgress(book, state.readingLogs || []);
         const subText = [
           book.author || null,
-          book.dailyTargetPages > 0 ? `Günlük hedef: ${book.dailyTargetPages} sayfa` : null
+          book.dailyTargetPages > 0 ? t('bookDailyTarget', { pages: book.dailyTargetPages }) : null
         ]
           .filter(Boolean)
           .join(' · ');
 
         const statsLabel =
           prog.totalPages > 0
-            ? `${prog.pagesRead} / ${prog.totalPages} sayfa (%${prog.percent})`
-            : `${prog.pagesRead} sayfa okundu`;
+            ? t('bookPagesProgress', { read: prog.pagesRead, total: prog.totalPages, percent: prog.percent })
+            : t('bookPagesRead', { read: prog.pagesRead });
 
         bookListEl.append(
           el('article', { className: 'book-card', style: { '--course': Model.DEFAULT_COURSE_COLOR } }, [
@@ -1227,13 +1429,13 @@
               el('button', {
                 type: 'button',
                 className: 'small-button',
-                text: 'Düzenle',
+                text: t('editBtn'),
                 onClick: () => openBookDialog(book)
               })
             ]),
             el('div', { className: 'workload-summary', style: { margin: '2px 0' } }, [
               el('span', { text: statsLabel }),
-              el('strong', { text: Model.formatDuration(prog.minutesRead, true) })
+              el('strong', { text: fmtDur(prog.minutesRead, true) })
             ]),
             prog.totalPages > 0
               ? el('div', { className: 'progress-track' }, [el('span', { style: { width: `${prog.percent}%` } })])
@@ -1242,7 +1444,7 @@
               el('button', {
                 type: 'button',
                 className: 'small-button',
-                text: '＋ Okuma kaydet',
+                text: t('addReadingLogBtn'),
                 onClick: () => openReadingLogDialog({ bookId: book.id })
               })
             ])
@@ -1251,23 +1453,20 @@
       }
     }
 
-    // Recent reading logs
     const rLogListEl = $('#reading-log-list');
     clear(rLogListEl);
-    const recentLogs = [...(state.readingLogs || [])]
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, 12);
+    const recentLogs = [...(state.readingLogs || [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
 
     if (!recentLogs.length) {
-      rLogListEl.append(el('p', { className: 'section-caption', text: 'Henüz okuma oturumu kaydedilmedi.' }));
+      rLogListEl.append(el('p', { className: 'section-caption', text: t('emptyReadingLogs') }));
     } else {
       for (const rlog of recentLogs) {
         const book = books.find((b) => b.id === rlog.bookId);
         const parts = [
           formatDateShort(rlog.date),
-          book ? book.title : 'Silinmiş kitap',
-          rlog.pages > 0 ? `${rlog.pages} sayfa` : null,
-          rlog.minutes > 0 ? Model.formatDuration(rlog.minutes, true) : null,
+          book ? book.title : t('deletedBookLabel'),
+          rlog.pages > 0 ? t('pagesUnit', { pages: rlog.pages }) : null,
+          rlog.minutes > 0 ? fmtDur(rlog.minutes, true) : null,
           rlog.note || null
         ].filter(Boolean);
 
@@ -1277,7 +1476,7 @@
             el('button', {
               type: 'button',
               className: 'small-button',
-              text: 'Düzenle',
+              text: t('editBtn'),
               onClick: () => openReadingLogDialog(rlog)
             })
           ])
@@ -1285,20 +1484,20 @@
       }
     }
 
-    // Weekly habits tracker
-    $('#habit-week-label').textContent = `Alışkanlıklar · ${formatWeekLabel(habitWeekStart)}`;
+    $('#habit-week-label').textContent = t('habitsWeekTitle', { range: formatWeekLabel(habitWeekStart) });
     const habitListEl = $('#habit-list');
     clear(habitListEl);
     const habits = state.habits || [];
 
     if (!habits.length) {
-      habitListEl.append(
-        el('p', { className: 'section-caption', text: 'Henüz günlük alışkanlık tanımlanmadı. Yukarıdan yeni alışkanlık ekleyebilirsin.' })
-      );
+      habitListEl.append(el('p', { className: 'section-caption', text: t('emptyHabits') }));
       return;
     }
 
+    const dayNames = DAYS_SHORT[lang] || DAYS_SHORT.tr;
     for (const habit of habits) {
+      const displayHabitName =
+        habit.id === 'habit-reading' && habit.name === 'Günlük okuma' ? t('defaultHabitReading') : habit.name;
       const streak = Model.habitStreak(habit.days, today);
       const daySet = new Set(habit.days || []);
       const dayNodes = [];
@@ -1310,14 +1509,14 @@
 
         dayNodes.push(
           el('label', { className: 'habit-day' }, [
-            el('span', { text: TR_DAYS_SHORT[i] }),
+            el('span', { text: dayNames[i] }),
             el('strong', { text: String(Number(dateStr.slice(8, 10))) }),
             el('input', {
               type: 'checkbox',
               className: 'check',
               checked,
               disabled: isFuture,
-              'aria-label': `${habit.name} — ${formatDateLong(dateStr)}`,
+              'aria-label': `${displayHabitName} — ${formatDateLong(dateStr)}`,
               onChange: () => {
                 if (isFuture) return;
                 if (daySet.has(dateStr)) {
@@ -1337,16 +1536,16 @@
         el('article', { className: 'habit-card' }, [
           el('div', { className: 'habit-card-header' }, [
             el('div', { className: 'habit-card-title' }, [
-              el('strong', { text: habit.name }),
+              el('strong', { text: displayHabitName }),
               el('span', {
                 className: 'habit-streak',
-                text: streak > 0 ? `${streak} günlük seri` : 'Seri başlamadı'
+                text: streak > 0 ? t('habitStreakDays', { count: streak }) : t('habitStreakNone')
               })
             ]),
             el('button', {
               type: 'button',
               className: 'small-button',
-              text: 'Düzenle',
+              text: t('editBtn'),
               onClick: () => openHabitDialog(habit)
             })
           ]),
@@ -1364,8 +1563,8 @@
     if (!upcoming.length) {
       upcomingEl.append(
         el('div', { className: 'empty-blocks', style: { gridColumn: '1 / -1' } }, [
-          el('strong', { text: 'Yaklaşan sınav, ödev veya teslim tarihi yok.' }),
-          el('span', { text: 'Tarihli bir hedef veya derse bağlı sınav eklediğinde geri sayım burada otomatik görünür.' })
+          el('strong', { text: t('emptyUpcomingTitle') }),
+          el('span', { text: t('emptyUpcomingDesc') })
         ])
       );
     } else {
@@ -1374,25 +1573,23 @@
       }
     }
 
-    // Past dates separated cleanly into collapsible details (never shown under "Yaklaşan")
     const pastBox = $('#past-milestones-box');
     const pastEl = $('#past-milestones');
     clear(pastEl);
     pastBox.hidden = past.length === 0;
-    $('#past-milestones-summary').textContent = `Geçmiş tarihler (${past.length})`;
+    $('#past-milestones-summary').textContent = t('pastMilestonesSummary', { count: past.length });
     for (const item of past) {
       pastEl.append(buildMilestoneCard(item));
     }
 
-    // Goal cards with checklist steps
     const goalGrid = $('#goal-cards');
     clear(goalGrid);
     const goals = state.goals || [];
     if (!goals.length) {
       goalGrid.append(
         el('div', { className: 'empty-blocks', style: { gridColumn: '1 / -1' } }, [
-          el('strong', { text: 'Henüz adımlı hedef veya sınav kartı eklemedin.' }),
-          el('span', { text: 'Sınav, ödev, proje veya kişisel hedeflerini alt adımlarla takip edebilirsin.' })
+          el('strong', { text: t('emptyGoalsTitle') }),
+          el('span', { text: t('emptyGoalsDesc') })
         ])
       );
       return;
@@ -1403,9 +1600,10 @@
       const linkedCourse = findCourse(goal.courseId);
       const color = linkedCourse?.color || Model.DEFAULT_COURSE_COLOR;
       const prog = Model.goalProgress(goal);
+      const catLabel = goalCategoryLabel(goal.category);
       const meta = [
-        Model.GOAL_CATEGORIES[goal.category] || 'Hedef',
-        `Öncelik: ${Model.PRIORITY_LABELS[goal.priority] || 'Orta'}`,
+        catLabel,
+        t('metaPriority', { level: priorityLabel(goal.priority) }),
         linkedCourse ? linkedCourse.name : null,
         goal.date ? `${formatDateShort(goal.date)} (${formatDaysLeft(Model.dayDifference(today, goal.date))})` : null
       ]
@@ -1430,26 +1628,27 @@
         ]);
       });
 
+      const pctText = lang === 'en' ? `${prog.percent}%` : `%${prog.percent}`;
       goalGrid.append(
         el('article', { className: 'workload-card', style: { '--course': color } }, [
           el('div', { className: 'workload-card-header' }, [
             el('div', {}, [
-              el('span', { className: 'course-tag', text: Model.GOAL_CATEGORIES[goal.category] || 'HEDEF' }),
+              el('span', { className: 'course-tag', text: catLabel }),
               el('h3', { text: goal.title }),
               el('p', { text: meta })
             ]),
             el('button', {
               type: 'button',
               className: 'small-button',
-              text: 'Düzenle',
+              text: t('editBtn'),
               onClick: () => openGoalDialog(goal)
             })
           ]),
           goal.note ? el('div', { className: 'strategy', text: goal.note }) : null,
           prog.total > 0
             ? el('div', { className: 'workload-summary' }, [
-                el('span', { text: `${prog.done} / ${prog.total} adım tamamlandı` }),
-                el('strong', { text: `%${prog.percent}` })
+                el('span', { text: t('goalStepsSummary', { done: prog.done, total: prog.total }) }),
+                el('strong', { text: pctText })
               ])
             : null,
           prog.total > 0
@@ -1462,9 +1661,14 @@
   }
 
   function buildMilestoneCard(item) {
+    const tagText =
+      item.kind === 'goal'
+        ? goalCategoryLabel((state.goals || []).find((g) => g.id === item.goalId)?.category)
+        : item.tag;
+    const pctText = lang === 'en' ? `${item.percent}%` : `%${item.percent}`;
     return el('article', { className: 'exam-card', style: { '--course': item.color } }, [
       el('div', { className: 'exam-top' }, [
-        el('span', { className: 'course-tag', text: item.tag }),
+        el('span', { className: 'course-tag', text: tagText }),
         el('span', { className: 'exam-days', text: formatDaysLeft(item.daysLeft) })
       ]),
       el('h3', { text: item.title }),
@@ -1474,7 +1678,7 @@
       }),
       el('div', { className: 'exam-bottom' }, [
         el('div', { className: 'progress-track' }, [el('span', { style: { width: `${item.percent}%` } })]),
-        el('span', { text: `%${item.percent}` })
+        el('span', { text: pctText })
       ])
     ]);
   }
@@ -1487,33 +1691,20 @@
 
     const courses = activeCourses();
     if (!courses.length) {
-      summaryEl.append(
-        el('p', {
-          className: 'section-caption',
-          text: 'Not takibi yapabilmek için önce en az bir ders / öğrenme alanı eklemelisin.'
-        })
-      );
+      summaryEl.append(el('p', { className: 'section-caption', text: t('gradesNeedCourse') }));
       return;
     }
 
     const gpa = Model.calculateSemesterGpa(courses);
     if (gpa.avg100 !== null) {
       summaryEl.append(
-        el('strong', {
-          text: `Ağırlıklı 100’lük Ortalama: ${formatScore(gpa.avg100)} · Standart 4,00 Ölçeği: ${gpa.gpa.toFixed(2)}`
-        }),
-        el('p', {
-          className: 'section-caption',
-          text: `${gpa.gradedCourses} ders, toplam ${gpa.ects} AKTS/kredi üzerinden hesaplandı. Referans harf ölçeği: AA 90+, BA 85+, BB 80+, CB 75+, CC 70+, DC 65+, DD 60+, FD 50+.`
-        })
+        el('strong', { text: t('gradesSummaryLine', { avg100: formatScore(gpa.avg100), gpa: gpa.gpa.toFixed(2) }) }),
+        el('p', { className: 'section-caption', text: t('gradesSummaryNote', { courses: gpa.gradedCourses, ects: gpa.ects }) })
       );
     } else {
       summaryEl.append(
-        el('strong', { text: 'Henüz not girilmedi' }),
-        el('p', {
-          className: 'section-caption',
-          text: 'Aşağıdaki derslerden birine değerlendirme kalemi ve not eklediğinde 100’lük ağırlıklı ortalama (ve AKTS/kredi girilmişse standart 4,00 ölçeği) hesaplanır.'
-        })
+        el('strong', { text: t('gradesNoneYet') }),
+        el('p', { className: 'section-caption', text: t('gradesNoneNote') })
       );
     }
 
@@ -1527,43 +1718,48 @@
           el('button', {
             type: 'button',
             className: 'small-button',
-            text: 'Not & ağırlık yönet',
+            text: t('manageGradesBtn'),
             onClick: () => openGradeDialog(course.id)
           })
         ])
       ];
 
-      // Explicit warning BEFORE calculation when weights != 100%
       if ((course.gradeComponents || []).length > 0 && !res.weightValid) {
         cardChildren.push(
           el('div', {
             className: 'grade-warning',
             role: 'alert',
-            text: `Uyarı: Tanımlı ağırlık toplamı %${formatScore(res.totalDefinedWeight)}. Tam hesaplama için ağırlık toplamı %100 olmalıdır.`
+            text: t('gradeWeightWarning', { total: formatScore(res.totalDefinedWeight) })
           })
         );
       }
 
       const badges = [];
       if (res.current !== null) {
-        badges.push(el('span', { className: 'grade-badge', text: `Ortalama: ${formatScore(res.current)} / 100` }));
-        badges.push(el('span', { className: 'grade-badge', text: `Referans: ${res.letter} (${res.points.toFixed(1)})` }));
-        badges.push(el('span', { className: 'grade-badge', text: `Notlanan ağırlık: %${formatScore(res.gradedWeight)}` }));
+        badges.push(el('span', { className: 'grade-badge', text: t('gradeAvgBadge', { avg: formatScore(res.current) }) }));
+        badges.push(
+          el('span', { className: 'grade-badge', text: t('gradeRefBadge', { letter: res.letter, points: res.points.toFixed(1) }) })
+        );
+        badges.push(
+          el('span', { className: 'grade-badge', text: t('gradeWeightedBadge', { weight: formatScore(res.gradedWeight) }) })
+        );
       } else {
-        badges.push(el('span', { className: 'grade-badge', text: 'Not girilmedi' }));
+        badges.push(el('span', { className: 'grade-badge', text: t('gradeNoScoreBadge') }));
       }
       if (course.ects > 0) {
-        badges.push(el('span', { className: 'grade-badge', text: `${course.ects} AKTS` }));
+        badges.push(el('span', { className: 'grade-badge', text: t('metaEcts', { ects: course.ects }) }));
       }
       cardChildren.push(el('div', { className: 'grade-badges' }, badges));
 
       if ((course.gradeComponents || []).length > 0) {
         const details = el('details', { className: 'grade-weights' }, [
-          el('summary', { text: `Değerlendirme kalemleri (${course.gradeComponents.length})` }),
+          el('summary', { text: t('gradeComponentsSummary', { count: course.gradeComponents.length }) }),
           el(
             'ul',
             {},
-            course.gradeComponents.map((c) => el('li', { text: `${c.label}: %${formatScore(c.weight)}` }))
+            course.gradeComponents.map((c) =>
+              el('li', { text: lang === 'en' ? `${c.label}: ${formatScore(c.weight)}%` : `${c.label}: %${formatScore(c.weight)}` })
+            )
           )
         ]);
         cardChildren.push(details);
@@ -1577,7 +1773,7 @@
     renderProfileAndHeader();
     renderOnboarding();
     renderFocusBanner();
-    renderTimer();
+    renderTimerAndStopwatch();
     renderStats();
     renderSchedule();
     renderPriorityDesk();
@@ -1594,7 +1790,7 @@
     const dialog = $('#block-dialog');
     const isEdit = Boolean(block && block.id);
     editingBlockId = isEdit ? block.id : null;
-    $('#block-dialog-title').textContent = isEdit ? 'Çalışma bloğunu düzenle' : 'Çalışma bloğu ekle';
+    $('#block-dialog-title').textContent = isEdit ? t('dlgBlockEditTitle') : t('dlgBlockAddTitle');
     $('#block-error').textContent = '';
 
     const courseId = block?.courseId || '';
@@ -1618,7 +1814,7 @@
     const dialog = $('#log-dialog');
     const isEdit = Boolean(log && log.id);
     editingLogId = isEdit ? log.id : null;
-    $('#log-dialog-title').textContent = isEdit ? 'Çalışma kaydını düzenle' : 'Manuel çalışma kaydı ekle';
+    $('#log-dialog-title').textContent = isEdit ? t('dlgLogEditTitle') : t('dlgLogAddTitle');
     $('#log-error').textContent = '';
 
     populateCourseSelect($('#log-course'), log?.courseId || '', true, true);
@@ -1657,7 +1853,7 @@
     const dialog = $('#course-dialog');
     const isEdit = Boolean(course && course.id);
     editingCourseId = isEdit ? course.id : null;
-    $('#course-dialog-title').textContent = isEdit ? 'Ders / öğrenme alanını düzenle' : 'Yeni ders / öğrenme alanı ekle';
+    $('#course-dialog-title').textContent = isEdit ? t('dlgCourseEditTitle') : t('dlgCourseAddTitle');
     $('#course-error').textContent = '';
 
     $('#course-name').value = course?.name || '';
@@ -1678,7 +1874,7 @@
     const archiveBtn = $('#archive-course-btn');
     archiveBtn.hidden = !isEdit;
     if (isEdit) {
-      archiveBtn.textContent = course.archived ? 'Arşivden çıkar' : 'Arşivle';
+      archiveBtn.textContent = course.archived ? t('unarchiveBtn') : t('archiveBtn');
     }
     $('#delete-course').hidden = !isEdit;
     dialog.showModal();
@@ -1688,7 +1884,7 @@
     const dialog = $('#topic-dialog');
     const isEdit = Boolean(topic && topic.id);
     editingTopicContext = { courseId, topicId: isEdit ? topic.id : null };
-    $('#topic-dialog-title').textContent = isEdit ? 'Konuyu düzenle' : 'Yeni konu ekle';
+    $('#topic-dialog-title').textContent = isEdit ? t('dlgTopicEditTitle') : t('dlgTopicAddTitle');
 
     $('#topic-title').value = topic?.title || '';
     $('#topic-note').value = topic?.note || '';
@@ -1703,7 +1899,7 @@
     const dialog = $('#goal-dialog');
     const isEdit = Boolean(goal && goal.id);
     editingGoalId = isEdit ? goal.id : null;
-    $('#goal-dialog-title').textContent = isEdit ? 'Sınav / hedefi düzenle' : 'Yeni sınav veya hedef ekle';
+    $('#goal-dialog-title').textContent = isEdit ? t('dlgGoalEditTitle') : t('dlgGoalAddTitle');
     $('#goal-error').textContent = '';
 
     $('#goal-title').value = goal?.title || '';
@@ -1721,7 +1917,7 @@
     const dialog = $('#book-dialog');
     const isEdit = Boolean(book && book.id);
     editingBookId = isEdit ? book.id : null;
-    $('#book-dialog-title').textContent = isEdit ? 'Kitabı düzenle' : 'Yeni kitap / okuma ekle';
+    $('#book-dialog-title').textContent = isEdit ? t('dlgBookEditTitle') : t('dlgBookAddTitle');
     $('#book-error').textContent = '';
 
     $('#book-title').value = book?.title || '';
@@ -1734,14 +1930,14 @@
 
   function openReadingLogDialog(rlog = null) {
     if (!(state.readingBooks || []).length) {
-      showToast('Önce en az bir kitap eklemelisin.');
+      showToast(t('toastBookFirst'));
       openBookDialog();
       return;
     }
     const dialog = $('#reading-log-dialog');
     const isEdit = Boolean(rlog && rlog.id);
     editingReadingLogId = isEdit ? rlog.id : null;
-    $('#reading-log-dialog-title').textContent = isEdit ? 'Okuma kaydını düzenle' : 'Okuma kaydı ekle';
+    $('#reading-log-dialog-title').textContent = isEdit ? t('dlgRlogEditTitle') : t('dlgRlogAddTitle');
     $('#rlog-error').textContent = '';
 
     const bookSelect = $('#rlog-book');
@@ -1762,8 +1958,10 @@
     const dialog = $('#habit-dialog');
     const isEdit = Boolean(habit && habit.id);
     editingHabitId = isEdit ? habit.id : null;
-    $('#habit-dialog-title').textContent = isEdit ? 'Alışkanlığı düzenle' : 'Yeni alışkanlık ekle';
-    $('#habit-name').value = habit?.name || '';
+    $('#habit-dialog-title').textContent = isEdit ? t('dlgHabitEditTitle') : t('dlgHabitAddTitle');
+    const defaultName =
+      habit && habit.id === 'habit-reading' && habit.name === 'Günlük okuma' ? t('defaultHabitReading') : habit?.name || '';
+    $('#habit-name').value = defaultName;
     $('#delete-habit').hidden = !isEdit;
     dialog.showModal();
   }
@@ -1777,7 +1975,7 @@
   function renderGradeDialogContents() {
     const course = findCourse(activeGradeCourseId);
     if (!course) return;
-    $('#grade-dialog-title').textContent = `${course.name} — Notlar ve Ağırlıklar`;
+    $('#grade-dialog-title').textContent = t('dlgGradeTitle', { course: course.name });
     $('#grade-error').textContent = '';
 
     const compList = $('#grade-comp-list');
@@ -1786,16 +1984,17 @@
     const totalWeight = comps.reduce((s, c) => s + (Number(c.weight) || 0), 0);
 
     if (!comps.length) {
-      compList.append(el('p', { className: 'section-caption', text: 'Henüz değerlendirme kalemi eklenmedi.' }));
+      compList.append(el('p', { className: 'section-caption', text: t('dlgGradeCompEmpty') }));
     } else {
       for (const comp of comps) {
+        const weightLabel = lang === 'en' ? `${formatScore(comp.weight)}%` : `%${formatScore(comp.weight)}`;
         compList.append(
           el('div', { className: 'dialog-list-row' }, [
-            el('span', { text: `${comp.label} — %${formatScore(comp.weight)}` }),
+            el('span', { text: `${comp.label} — ${weightLabel}` }),
             el('button', {
               type: 'button',
               className: 'danger-button',
-              text: 'Sil',
+              text: t('deleteBtn'),
               onClick: () => {
                 course.gradeComponents = course.gradeComponents.filter((c) => c.id !== comp.id);
                 course.grades = (course.grades || []).map((g) =>
@@ -1811,26 +2010,24 @@
       }
       if (Math.abs(totalWeight - 100) > 0.01) {
         compList.append(
-          el('div', {
-            className: 'grade-warning',
-            text: `Toplam ağırlık şu an %${formatScore(totalWeight)}. Tam hesaplama için toplamın %100 olması gerekir.`
-          })
+          el('div', { className: 'grade-warning', text: t('dlgGradeWeightWarn', { total: formatScore(totalWeight) }) })
         );
       }
     }
 
     const compSelect = $('#ge-component');
     clear(compSelect);
-    compSelect.append(el('option', { value: '', text: 'Genel / Kalemsiz' }));
+    compSelect.append(el('option', { value: '', text: t('selectGeneralComp') }));
     for (const comp of comps) {
-      compSelect.append(el('option', { value: comp.id, text: `${comp.label} (%${formatScore(comp.weight)})` }));
+      const weightLabel = lang === 'en' ? `${formatScore(comp.weight)}%` : `%${formatScore(comp.weight)}`;
+      compSelect.append(el('option', { value: comp.id, text: `${comp.label} (${weightLabel})` }));
     }
 
     const entryList = $('#grade-entry-list');
     clear(entryList);
     const grades = course.grades || [];
     if (!grades.length) {
-      entryList.append(el('p', { className: 'section-caption', text: 'Henüz not girilmedi.' }));
+      entryList.append(el('p', { className: 'section-caption', text: t('dlgGradeEntryEmpty') }));
     } else {
       for (const g of grades) {
         const comp = comps.find((c) => c.id === g.componentId);
@@ -1842,7 +2039,7 @@
             el('button', {
               type: 'button',
               className: 'danger-button',
-              text: 'Sil',
+              text: t('deleteBtn'),
               onClick: () => {
                 course.grades = course.grades.filter((item) => item.id !== g.id);
                 persist();
@@ -1857,9 +2054,13 @@
   }
 
   function openSettingsDialog() {
-    $('#settings-name').value = state.profile.name || '';
-    $('#settings-period').value = state.profile.period || '';
-    $('#settings-subtitle').value = state.profile.subtitle || '';
+    $('#settings-name').value = localizedDefaultText(state.profile.name, 'Çalışma Alanım', 'defaultProfileName');
+    $('#settings-period').value = localizedDefaultText(state.profile.period, 'Kişisel Öğrenme Planı', 'defaultProfilePeriod');
+    $('#settings-subtitle').value = localizedDefaultText(
+      state.profile.subtitle,
+      'Kendi derslerini, konularını ve çalışma ritmini oluştur.',
+      'defaultProfileSubtitle'
+    );
     $('#settings-daily-goal').value = String(state.profile.dailyGoalMinutes || 0);
     $('#settings-dialog').showModal();
   }
@@ -1876,8 +2077,7 @@
     const lm = globalThis.LanguageModel;
     if (!lm || typeof lm.availability !== 'function') {
       aiSupported = false;
-      statusEl.textContent =
-        'Bu tarayıcı veya cihazda yerleşik cihaz içi yapay zeka (Prompt API) desteklenmiyor. Yörünge’nin tüm özellikleri yapay zeka olmadan tam olarak çalışır.';
+      statusEl.textContent = t('aiUnsupported');
       inputEl.disabled = true;
       sendBtn.disabled = true;
       return;
@@ -1887,23 +2087,18 @@
       const availability = await lm.availability();
       if (availability === 'unavailable') {
         aiSupported = false;
-        statusEl.textContent =
-          'Cihaz içi yapay zeka modeli bu cihazda kullanılamıyor. Yörünge’nin tüm temel özellikleri bu özellik olmadan sorunsuz çalışır.';
+        statusEl.textContent = t('aiUnavailable');
         inputEl.disabled = true;
         sendBtn.disabled = true;
         return;
       }
       aiSupported = true;
-      statusEl.textContent =
-        availability === 'available'
-          ? 'Cihaz içi AI hazır. Mesajların dış sunuculara gönderilmez.'
-          : 'Cihaz içi AI modeli ilk mesajda tarayıcı tarafından hazırlanacaktır.';
+      statusEl.textContent = availability === 'available' ? t('aiReady') : t('aiDownloadable');
       inputEl.disabled = false;
       sendBtn.disabled = false;
     } catch {
       aiSupported = false;
-      statusEl.textContent =
-        'Cihaz içi AI durumu kontrol edilemedi. Yörünge’nin tüm özellikleri yapay zeka olmadan çalışmaya devam eder.';
+      statusEl.textContent = t('aiCheckFailed');
       inputEl.disabled = true;
       sendBtn.disabled = true;
     }
@@ -1913,7 +2108,7 @@
     const log = $('#ai-messages');
     log.append(
       el('div', {}, [
-        el('strong', { text: role === 'user' ? 'Sen' : 'Yörünge AI (Cihaz İçi)' }),
+        el('strong', { text: role === 'user' ? t('aiRoleUser') : t('aiRoleAssistant') }),
         el('p', { text })
       ])
     );
@@ -1934,24 +2129,20 @@
     aiBusy = true;
     inputEl.disabled = true;
     sendBtn.disabled = true;
-    statusEl.textContent = 'Cihaz içi model yanıt hazırlıyor…';
+    statusEl.textContent = t('aiThinking');
 
     try {
       if (!aiSession) {
         aiSession = await globalThis.LanguageModel.create({
-          systemPrompt:
-            'Sen Yörünge çalışma planlayıcısının kısa, net ve Türkçe konuşan çalışma asistanısın. Gerçekçi planlama ve odak önerileri ver.'
+          systemPrompt: t('aiSystemPrompt')
         });
       }
       const reply = await aiSession.prompt(prompt);
-      appendAiMessage('assistant', String(reply || 'Yanıt oluşturulamadı.'));
-      statusEl.textContent = 'Cihaz içi AI hazır.';
+      appendAiMessage('assistant', String(reply || t('aiNoReply')));
+      statusEl.textContent = t('aiReadyShort');
     } catch {
-      appendAiMessage(
-        'assistant',
-        'Cihaz içi model şu anda yanıt veremedi. Tarayıcının yerleşik AI desteğini kontrol edebilir veya Yörünge’yi doğrudan kullanmaya devam edebilirsin.'
-      );
-      statusEl.textContent = 'Cihaz içi AI yanıt veremedi.';
+      appendAiMessage('assistant', t('aiErrorReply'));
+      statusEl.textContent = t('aiErrorStatus');
     } finally {
       aiBusy = false;
       inputEl.disabled = false;
@@ -1962,7 +2153,6 @@
   // ==================== EVENT BINDING ====================
 
   function bindEvents() {
-    // Dialog close buttons
     $$('.close-dialog').forEach((btn) => {
       btn.addEventListener('click', () => {
         const dialog = btn.closest('dialog');
@@ -1970,7 +2160,6 @@
       });
     });
 
-    // Sidebar active navigation state
     $$('.nav-item').forEach((link) => {
       link.addEventListener('click', () => {
         $$('.nav-item').forEach((l) => l.classList.remove('active'));
@@ -1978,10 +2167,27 @@
       });
     });
 
+    // Language switchers
+    $('#lang-toggle').addEventListener('click', () => setLanguage(lang === 'tr' ? 'en' : 'tr'));
+    $('#lang-btn-tr').addEventListener('click', () => setLanguage('tr'));
+    $('#lang-btn-en').addEventListener('click', () => setLanguage('en'));
+
+    // Timer / Stopwatch mode switchers
+    $('#mode-session-btn').addEventListener('click', () => {
+      state.ui.timerMode = 'session';
+      persist();
+      renderTimerAndStopwatch();
+    });
+    $('#mode-stopwatch-btn').addEventListener('click', () => {
+      state.ui.timerMode = 'stopwatch';
+      persist();
+      renderTimerAndStopwatch();
+    });
+
     // Onboarding guide buttons
     $('#dismiss-guide-btn').addEventListener('click', () => {
       state.ui.onboardingDismissed = true;
-      persist('İlk kullanım rehberi kapatıldı. Üst çubuktan tekrar açabilirsin.');
+      persist(t('toastGuideDismissed'));
       renderOnboarding();
     });
     const reopenGuide = () => {
@@ -1996,7 +2202,8 @@
     $('#onboarding-add-block').addEventListener('click', () => openBlockDialog({ date: selectedDate }));
     $('#onboarding-start-timer').addEventListener('click', () => {
       $('#timer-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      $('#timer-start').focus();
+      const btn = state.ui?.timerMode === 'stopwatch' ? $('#stopwatch-start') : $('#timer-start');
+      if (btn && !btn.hidden) btn.focus();
     });
 
     // Top & section action buttons
@@ -2065,7 +2272,7 @@
       renderReadingAndHabits();
     });
 
-    // Live Timer events
+    // Live Focus Session Timer events
     $('#timer-course').addEventListener('change', (e) => {
       populateTopicSelect($('#timer-topic'), e.target.value, '');
     });
@@ -2080,12 +2287,12 @@
       const courseId = $('#timer-course').value || '';
       const topicId = $('#timer-topic').value || '';
       const course = findCourse(courseId);
-      const topic = course?.topics?.find((t) => t.id === topicId);
+      const topic = course?.topics?.find((tp) => tp.id === topicId);
       const defaultTitle = topic
         ? `${course.name} — ${topic.title}`
         : course
-          ? `${course.name} odak oturumu`
-          : 'Odak çalışma oturumu';
+          ? t('timerCourseSessionTitle', { course: course.name })
+          : t('timerDefaultTitle');
       state.activeSession = {
         id: Model.uid('sess'),
         courseId,
@@ -2097,15 +2304,15 @@
         totalBreakMs: 0,
         status: 'running'
       };
-      persist('Çalışma oturumu başlatıldı.');
-      renderTimer();
+      persist(t('toastTimerStarted'));
+      renderTimerAndStopwatch();
     });
     $('#timer-pause').addEventListener('click', () => {
       if (!state.activeSession || state.activeSession.status !== 'running') return;
       state.activeSession.status = 'paused';
       state.activeSession.pausedAt = Date.now();
-      persist('Mola başlatıldı (mola süresi net çalışmadan düşülür).');
-      renderTimer();
+      persist(t('toastTimerPaused'));
+      renderTimerAndStopwatch();
     });
     $('#timer-resume').addEventListener('click', () => {
       if (!state.activeSession || state.activeSession.status !== 'paused') return;
@@ -2114,8 +2321,8 @@
       }
       state.activeSession.pausedAt = null;
       state.activeSession.status = 'running';
-      persist('Çalışma oturumuna devam ediliyor.');
-      renderTimer();
+      persist(t('toastTimerResumed'));
+      renderTimerAndStopwatch();
     });
     $('#timer-finish').addEventListener('click', () => {
       if (!state.activeSession) return;
@@ -2125,23 +2332,86 @@
       $('#timer-title').value = '';
       if (logEntry) {
         state.studyLogs.push(logEntry);
-        const breakMsg = logEntry.breakMinutes > 0 ? ` (Mola: ${Model.formatDuration(logEntry.breakMinutes, true)})` : '';
-        persist(`Oturum kaydedildi: ${Model.formatDuration(logEntry.minutes, true)} net${breakMsg}.`, true, snap);
+        const breakInfo =
+          logEntry.breakMinutes > 0 ? t('toastTimerSavedBreak', { duration: fmtDur(logEntry.breakMinutes, true) }) : '';
+        persist(t('toastTimerSaved', { duration: fmtDur(logEntry.minutes, true), breakInfo }), true, snap);
       } else {
-        persist('Oturum kapatıldı.');
+        persist(t('toastTimerClosed'));
       }
       renderAll();
     });
     $('#timer-cancel').addEventListener('click', () => {
       if (!state.activeSession) return;
       const timing = Model.computeSessionTiming(state.activeSession, Date.now());
-      if (timing.netMs > 60000 && !window.confirm('Devam eden oturumu kaydetmeden iptal etmek istediğine emin misin?')) {
+      if (timing.netMs > 60000 && !window.confirm(t('timerCancelConfirm'))) {
         return;
       }
       state.activeSession = null;
       $('#timer-title').value = '';
-      persist('Oturum iptal edildi.');
-      renderTimer();
+      persist(t('toastTimerCancelled'));
+      renderTimerAndStopwatch();
+    });
+
+    // Stopwatch events
+    $('#stopwatch-start').addEventListener('click', () => {
+      const sw = ensureStopwatchState();
+      if (sw.status !== 'idle') return;
+      sw.status = 'running';
+      sw.startedAt = Date.now();
+      persist(t('toastStopwatchStarted'));
+      renderTimerAndStopwatch();
+    });
+    $('#stopwatch-pause').addEventListener('click', () => {
+      const sw = ensureStopwatchState();
+      if (sw.status !== 'running') return;
+      sw.elapsedMs = Model.computeStopwatchMs(sw, Date.now());
+      sw.startedAt = null;
+      sw.status = 'paused';
+      persist(t('toastStopwatchPaused'));
+      renderTimerAndStopwatch();
+    });
+    $('#stopwatch-resume').addEventListener('click', () => {
+      const sw = ensureStopwatchState();
+      if (sw.status !== 'paused') return;
+      sw.startedAt = Date.now();
+      sw.status = 'running';
+      persist(t('toastStopwatchResumed'));
+      renderTimerAndStopwatch();
+    });
+    $('#stopwatch-lap').addEventListener('click', () => {
+      const sw = ensureStopwatchState();
+      if (sw.status !== 'running') return;
+      if (sw.laps.length >= 200) return;
+      const lap = Model.recordStopwatchLap(sw, Date.now());
+      sw.laps.push(lap);
+      persist(t('toastStopwatchLap', { num: lap.number, split: Model.formatStopwatchMs(lap.splitMs) }));
+      renderStopwatch();
+    });
+    $('#stopwatch-reset').addEventListener('click', () => {
+      const snap = cloneState(state);
+      state.stopwatch = { status: 'idle', elapsedMs: 0, startedAt: null, laps: [] };
+      persist(t('toastStopwatchReset'), true, snap);
+      renderTimerAndStopwatch();
+    });
+    $('#stopwatch-save-log').addEventListener('click', () => {
+      const sw = ensureStopwatchState();
+      const nowMs = Date.now();
+      const totalMs = Model.computeStopwatchMs(sw, nowMs);
+      if (sw.status === 'running') {
+        sw.elapsedMs = totalMs;
+        sw.startedAt = null;
+        sw.status = 'paused';
+        persist();
+        renderTimerAndStopwatch();
+      }
+      const minutes = Math.max(1, Math.min(1440, Math.round(totalMs / 60000)));
+      openLogDialog({
+        date: today,
+        minutes,
+        breakMinutes: 0,
+        title: t('stopwatchLogDefaultTitle'),
+        kind: 'study'
+      });
     });
 
     // Block form dynamic topic dropdown + submit/delete
@@ -2167,7 +2437,7 @@
         actualDuration,
         note: $('#block-note').value.trim()
       };
-      const error = Model.validateBlock(candidate, state.blocks);
+      const error = Model.validateBlock(candidate, state.blocks, lang);
       if (error) {
         $('#block-error').textContent = error;
         return;
@@ -2181,7 +2451,7 @@
       selectedDate = candidate.date;
       weekStart = Model.startOfWeek(candidate.date);
       $('#block-dialog').close();
-      persist(editingBlockId ? 'Çalışma bloğu güncellendi.' : 'Çalışma bloğu eklendi.');
+      persist(editingBlockId ? t('toastBlockUpdated') : t('toastBlockAdded'));
       renderAll();
     });
     $('#delete-block').addEventListener('click', () => {
@@ -2189,7 +2459,7 @@
       const snap = cloneState(state);
       state.blocks = state.blocks.filter((b) => b.id !== editingBlockId);
       $('#block-dialog').close();
-      persist('Çalışma bloğu silindi.', true, snap);
+      persist(t('toastBlockDeleted'), true, snap);
       renderAll();
     });
 
@@ -2201,7 +2471,7 @@
       const date = $('#log-date').value;
       const title = $('#log-title').value.trim();
       if (!Model.validDate(date) || !title || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
-        $('#log-error').textContent = 'Geçerli tarih, açıklama ve 1–1440 dk arasında net süre gir.';
+        $('#log-error').textContent = t('dlgLogError');
         return;
       }
       const entry = {
@@ -2226,7 +2496,7 @@
       selectedDate = date;
       weekStart = Model.startOfWeek(date);
       $('#log-dialog').close();
-      persist(editingLogId ? 'Çalışma kaydı güncellendi.' : 'Çalışma kaydı eklendi.');
+      persist(editingLogId ? t('toastLogUpdated') : t('toastLogAdded'));
       renderAll();
     });
     $('#delete-log').addEventListener('click', () => {
@@ -2234,7 +2504,7 @@
       const snap = cloneState(state);
       state.studyLogs = state.studyLogs.filter((l) => l.id !== editingLogId);
       $('#log-dialog').close();
-      persist('Çalışma kaydı silindi.', true, snap);
+      persist(t('toastLogDeleted'), true, snap);
       renderAll();
     });
 
@@ -2247,7 +2517,7 @@
       if (!state.dailyTodos[selectedDate]) state.dailyTodos[selectedDate] = [];
       state.dailyTodos[selectedDate].push({ id: Model.uid('todo'), title: title.slice(0, 140), done: false });
       input.value = '';
-      persist('Günlük görev eklendi.');
+      persist(t('toastTodoAdded'));
       renderSchedule();
     });
 
@@ -2256,7 +2526,7 @@
       e.preventDefault();
       const name = $('#course-name').value.trim();
       if (!name) {
-        $('#course-error').textContent = 'Ders veya öğrenme alanı adı boş bırakılamaz.';
+        $('#course-error').textContent = t('dlgCourseNameError');
         return;
       }
       const examDate = $('#course-exam-date').value || '';
@@ -2264,7 +2534,7 @@
       const exerciseTarget = Math.max(0, Math.min(5000, Math.round(Number($('#course-exercise-target').value) || 0)));
       const weeklyTargetMinutes = Math.max(0, Math.min(10080, Math.round(Number($('#course-weekly-target').value) || 0)));
       const ects = Math.max(0, Math.min(60, Number($('#course-ects').value) || 0));
-      const short = $('#course-short').value.trim() || name.slice(0, 6).toLocaleUpperCase('tr-TR');
+      const short = $('#course-short').value.trim() || name.slice(0, 6).toLocaleUpperCase(localeCode());
 
       if (editingCourseId) {
         const course = findCourse(editingCourseId);
@@ -2306,7 +2576,7 @@
         });
       }
       $('#course-dialog').close();
-      persist(editingCourseId ? 'Öğrenme alanı güncellendi.' : 'Yeni öğrenme alanı eklendi.');
+      persist(editingCourseId ? t('toastCourseUpdated') : t('toastCourseAdded'));
       renderAll();
     });
 
@@ -2318,8 +2588,8 @@
       $('#course-dialog').close();
       persist(
         course.archived
-          ? `${course.name} arşivlendi. Geçmiş çalışma raporların korundu.`
-          : `${course.name} tekrar aktif alanlara alındı.`
+          ? t('toastCourseArchived', { course: course.name })
+          : t('toastCourseUnarchived', { course: course.name })
       );
       renderAll();
     });
@@ -2328,11 +2598,7 @@
       if (!editingCourseId) return;
       const course = findCourse(editingCourseId);
       if (!course) return;
-      const confirmed = window.confirm(
-        `“${course.name}” alanını kalıcı olarak silmek istediğine emin misin?\n\n` +
-          'Bu işlem derse ait tüm konuları, notları ve bağlı çalışma bloklarını etkiler. Geçmiş raporlarını korumak istiyorsan silmek yerine “Arşivle” seçeneğini kullanabilirsin.'
-      );
-      if (!confirmed) return;
+      if (!window.confirm(t('dlgCourseDeleteConfirm', { name: course.name }))) return;
 
       const snap = cloneState(state);
       state.courses = state.courses.filter((c) => c.id !== editingCourseId);
@@ -2344,7 +2610,7 @@
         state.activeSession.topicId = '';
       }
       $('#course-dialog').close();
-      persist(`${course.name} kalıcı olarak silindi.`, true, snap);
+      persist(t('toastCourseDeleted', { course: course.name }), true, snap);
       renderAll();
     });
 
@@ -2368,13 +2634,13 @@
         targetDate: $('#topic-target-date').value || ''
       };
       if (editingTopicContext.topicId) {
-        const idx = course.topics.findIndex((t) => t.id === editingTopicContext.topicId);
+        const idx = course.topics.findIndex((tp) => tp.id === editingTopicContext.topicId);
         if (idx >= 0) course.topics[idx] = payload;
       } else {
         course.topics.push(payload);
       }
       $('#topic-dialog').close();
-      persist(editingTopicContext.topicId ? 'Konu güncellendi.' : 'Konu eklendi.');
+      persist(editingTopicContext.topicId ? t('toastTopicUpdated') : t('toastTopicAdded'));
       renderAll();
     });
 
@@ -2383,9 +2649,9 @@
       const course = findCourse(editingTopicContext.courseId);
       if (!course) return;
       const snap = cloneState(state);
-      course.topics = course.topics.filter((t) => t.id !== editingTopicContext.topicId);
+      course.topics = course.topics.filter((tp) => tp.id !== editingTopicContext.topicId);
       $('#topic-dialog').close();
-      persist('Konu silindi.', true, snap);
+      persist(t('toastTopicDeleted'), true, snap);
       renderAll();
     });
 
@@ -2394,7 +2660,7 @@
       e.preventDefault();
       const title = $('#goal-title').value.trim();
       if (!title) {
-        $('#goal-error').textContent = 'Başlık boş bırakılamaz.';
+        $('#goal-error').textContent = t('dlgGoalError');
         return;
       }
       const existing = editingGoalId ? state.goals.find((g) => g.id === editingGoalId) : null;
@@ -2426,7 +2692,7 @@
         state.goals.push(payload);
       }
       $('#goal-dialog').close();
-      persist(editingGoalId ? 'Hedef / sınav güncellendi.' : 'Yeni hedef / sınav eklendi.');
+      persist(editingGoalId ? t('toastGoalUpdated') : t('toastGoalAdded'));
       renderAll();
     });
     $('#delete-goal').addEventListener('click', () => {
@@ -2434,7 +2700,7 @@
       const snap = cloneState(state);
       state.goals = state.goals.filter((g) => g.id !== editingGoalId);
       $('#goal-dialog').close();
-      persist('Hedef silindi.', true, snap);
+      persist(t('toastGoalDeleted'), true, snap);
       renderAll();
     });
 
@@ -2443,7 +2709,7 @@
       e.preventDefault();
       const title = $('#book-title').value.trim();
       if (!title) {
-        $('#book-error').textContent = 'Kitap veya okuma adı gir.';
+        $('#book-error').textContent = t('dlgBookError');
         return;
       }
       const payload = {
@@ -2460,7 +2726,7 @@
         state.readingBooks.push(payload);
       }
       $('#book-dialog').close();
-      persist(editingBookId ? 'Kitap güncellendi.' : 'Kitap eklendi.');
+      persist(editingBookId ? t('toastBookUpdated') : t('toastBookAdded'));
       renderAll();
     });
     $('#delete-book').addEventListener('click', () => {
@@ -2469,7 +2735,7 @@
       state.readingBooks = state.readingBooks.filter((b) => b.id !== editingBookId);
       state.readingLogs = state.readingLogs.filter((l) => l.bookId !== editingBookId);
       $('#book-dialog').close();
-      persist('Kitap ve ilişkili okuma kayıtları silindi.', true, snap);
+      persist(t('toastBookDeleted'), true, snap);
       renderAll();
     });
 
@@ -2481,7 +2747,7 @@
       const pages = Math.max(0, Math.round(Number($('#rlog-pages').value) || 0));
       const minutes = Math.max(0, Math.round(Number($('#rlog-minutes').value) || 0));
       if (!bookId || !Model.validDate(date) || (pages === 0 && minutes === 0)) {
-        $('#rlog-error').textContent = 'Geçerli kitap, tarih ve en az sayfa veya süre bilgisi gir.';
+        $('#rlog-error').textContent = t('dlgRlogError');
         return;
       }
       const payload = {
@@ -2499,7 +2765,7 @@
         state.readingLogs.push(payload);
       }
       $('#reading-log-dialog').close();
-      persist(editingReadingLogId ? 'Okuma kaydı güncellendi.' : 'Okuma kaydı eklendi.');
+      persist(editingReadingLogId ? t('toastRlogUpdated') : t('toastRlogAdded'));
       renderAll();
     });
     $('#delete-rlog').addEventListener('click', () => {
@@ -2507,7 +2773,7 @@
       const snap = cloneState(state);
       state.readingLogs = state.readingLogs.filter((l) => l.id !== editingReadingLogId);
       $('#reading-log-dialog').close();
-      persist('Okuma kaydı silindi.', true, snap);
+      persist(t('toastRlogDeleted'), true, snap);
       renderAll();
     });
 
@@ -2523,7 +2789,7 @@
         state.habits.push({ id: Model.uid('hab'), name, days: [] });
       }
       $('#habit-dialog').close();
-      persist(editingHabitId ? 'Alışkanlık güncellendi.' : 'Alışkanlık eklendi.');
+      persist(editingHabitId ? t('toastHabitUpdated') : t('toastHabitAdded'));
       renderReadingAndHabits();
     });
     $('#delete-habit').addEventListener('click', () => {
@@ -2531,7 +2797,7 @@
       const snap = cloneState(state);
       state.habits = state.habits.filter((h) => h.id !== editingHabitId);
       $('#habit-dialog').close();
-      persist('Alışkanlık silindi.', true, snap);
+      persist(t('toastHabitDeleted'), true, snap);
       renderReadingAndHabits();
     });
 
@@ -2543,13 +2809,13 @@
       const label = $('#gc-label').value.trim();
       const weight = Number($('#gc-weight').value);
       if (!label || !Number.isFinite(weight) || weight <= 0 || weight > 100) {
-        $('#grade-error').textContent = 'Geçerli bir kalem adı ve 0–100 arasında ağırlık gir.';
+        $('#grade-error').textContent = t('dlgGradeCompError');
         return;
       }
       course.gradeComponents.push({ id: Model.uid('gc'), label, weight });
       $('#gc-label').value = '';
       $('#gc-weight').value = '';
-      persist('Değerlendirme kalemi eklendi.');
+      persist(t('toastGradeCompAdded'));
       renderGradeDialogContents();
       renderGrades();
     });
@@ -2561,7 +2827,7 @@
       const score = Number($('#ge-score').value);
       const maxScore = Number($('#ge-max').value);
       if (!label || !Number.isFinite(score) || score < 0 || !Number.isFinite(maxScore) || maxScore <= 0) {
-        $('#grade-error').textContent = 'Geçerli bir not başlığı ve puan değerleri gir.';
+        $('#grade-error').textContent = t('dlgGradeEntryError');
         return;
       }
       course.grades.push({
@@ -2574,7 +2840,7 @@
       });
       $('#ge-label').value = '';
       $('#ge-score').value = '';
-      persist('Not kaydedildi.');
+      persist(t('toastGradeAdded'));
       renderGradeDialogContents();
       renderGrades();
     });
@@ -2582,16 +2848,15 @@
     // Settings form
     $('#settings-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      state.profile.name = $('#settings-name').value.trim() || 'Çalışma Alanım';
-      state.profile.period = $('#settings-period').value.trim() || 'Kişisel Öğrenme Planı';
-      state.profile.subtitle =
-        $('#settings-subtitle').value.trim() || 'Kendi derslerini, konularını ve çalışma ritmini oluştur.';
+      state.profile.name = $('#settings-name').value.trim() || t('defaultProfileName');
+      state.profile.period = $('#settings-period').value.trim() || t('defaultProfilePeriod');
+      state.profile.subtitle = $('#settings-subtitle').value.trim() || t('defaultProfileSubtitle');
       state.profile.dailyGoalMinutes = Math.max(
         0,
         Math.min(1440, Math.round(Number($('#settings-daily-goal').value) || 0))
       );
       $('#settings-dialog').close();
-      persist('Çalışma alanı ayarları kaydedildi.');
+      persist(t('toastSettingsSaved'));
       renderAll();
     });
 
@@ -2602,15 +2867,15 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `yorunge-yedek-${today}.json`;
+      a.download = `yorunge-backup-${today}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast('JSON yedeği indirildi. Bu dosya kişisel çalışma verilerini içerir; güvenle sakla.');
+      showToast(t('toastExported'));
     });
 
-    // JSON Import (strict validation, preserves existing data on error)
+    // JSON Import
     $('#import-data').addEventListener('click', () => {
       $('#import-file').value = '';
       $('#import-file').click();
@@ -2623,27 +2888,24 @@
         const parsed = JSON.parse(text);
         const migrated = Storage.migrateState(parsed);
         if (!migrated || !Storage.validateState(migrated)) {
-          showToast('Yedek dosyası geçersiz veya bozuk. Mevcut verilerin korundu.');
+          showToast(t('toastImportInvalid'));
           return;
         }
         const snap = cloneState(state);
         state = migrated;
-        persist('JSON yedeği başarıyla içe aktarıldı.', true, snap);
+        persist(t('toastImportOk'), true, snap);
         renderAll();
       } catch {
-        showToast('JSON dosyası okunamadı. Mevcut verilerin korundu.');
+        showToast(t('toastImportErr'));
       }
     });
 
     // Delete all data with confirmation
     $('#delete-all-data').addEventListener('click', () => {
-      const ok = window.confirm(
-        'Tüm derslerini, konularını, çalışma kayıtlarını, kitaplarını, hedeflerini ve notlarını bu tarayıcıdan silmek istediğine emin misin?\n\nBu işlemden önce JSON yedeği alman önerilir.'
-      );
-      if (!ok) return;
+      if (!window.confirm(t('confirmDeleteAll'))) return;
       const snap = cloneState(state);
       state = Storage.createEmptyState();
-      persist('Tüm yerel veriler temizlendi.', true, snap);
+      persist(t('toastAllDeleted'), true, snap);
       renderAll();
     });
 
@@ -2682,11 +2944,12 @@
   // ==================== BOOT ====================
 
   bindEvents();
+  applyStaticTranslations();
   renderAll();
 
   if (loadResult.recovered) {
-    showToast('Önceki yerel veri okunamadı; temiz çalışma alanı açıldı.');
+    showToast(t('toastRecovered'));
   } else if (!storageAvailable) {
-    setSaveStatus('⚠ Yerel depolama kapalı — değişiklikler yenilemede silinebilir', true);
+    setSaveStatus(t('saveStatusClosed'), true);
   }
 })();

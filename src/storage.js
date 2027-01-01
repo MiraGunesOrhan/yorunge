@@ -20,9 +20,16 @@
       ui: {
         onboardingDismissed: false,
         courseSort: 'priority',
-        showArchivedCourses: false
+        showArchivedCourses: false,
+        timerMode: 'session'
       },
       activeSession: null,
+      stopwatch: {
+        status: 'idle',
+        elapsedMs: 0,
+        startedAt: null,
+        laps: []
+      },
       courses: [],
       blocks: [],
       studyLogs: [],
@@ -60,6 +67,15 @@
         ...(raw.ui && typeof raw.ui === 'object' ? raw.ui : {})
       },
       activeSession: raw.activeSession ?? null,
+      stopwatch:
+        raw.stopwatch && typeof raw.stopwatch === 'object'
+          ? {
+              status: ['idle', 'running', 'paused'].includes(raw.stopwatch.status) ? raw.stopwatch.status : 'idle',
+              elapsedMs: Number.isFinite(raw.stopwatch.elapsedMs) && raw.stopwatch.elapsedMs >= 0 ? raw.stopwatch.elapsedMs : 0,
+              startedAt: typeof raw.stopwatch.startedAt === 'number' && Number.isFinite(raw.stopwatch.startedAt) ? raw.stopwatch.startedAt : null,
+              laps: Array.isArray(raw.stopwatch.laps) ? raw.stopwatch.laps : []
+            }
+          : base.stopwatch,
       courses: Array.isArray(raw.courses)
         ? raw.courses.map((c) => ({
             ...c,
@@ -137,6 +153,37 @@
         s.totalBreakMs < 0
       ) {
         return false;
+      }
+    }
+
+    if (state.stopwatch !== null && state.stopwatch !== undefined) {
+      const sw = state.stopwatch;
+      if (
+        !sw ||
+        typeof sw !== 'object' ||
+        !['idle', 'running', 'paused'].includes(sw.status) ||
+        typeof sw.elapsedMs !== 'number' ||
+        !Number.isFinite(sw.elapsedMs) ||
+        sw.elapsedMs < 0 ||
+        !Array.isArray(sw.laps) ||
+        sw.laps.length > 200
+      ) {
+        return false;
+      }
+      for (const lap of sw.laps) {
+        if (
+          !lap ||
+          typeof lap.id !== 'string' ||
+          !lap.id ||
+          !Number.isInteger(lap.number) ||
+          lap.number < 1 ||
+          typeof lap.totalMs !== 'number' ||
+          lap.totalMs < 0 ||
+          typeof lap.splitMs !== 'number' ||
+          lap.splitMs < 0
+        ) {
+          return false;
+        }
       }
     }
 

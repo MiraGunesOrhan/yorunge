@@ -132,6 +132,36 @@
     return [h, m, s].map((v) => String(v).padStart(2, '0')).join(':');
   }
 
+  // Stopwatch helpers (100ms display precision + split laps)
+  function computeStopwatchMs(stopwatch, nowMs = Date.now()) {
+    if (!stopwatch || typeof stopwatch !== 'object') return 0;
+    const base = Math.max(0, Number(stopwatch.elapsedMs) || 0);
+    if (stopwatch.status === 'running' && typeof stopwatch.startedAt === 'number') {
+      return base + Math.max(0, nowMs - stopwatch.startedAt);
+    }
+    return base;
+  }
+
+  function formatStopwatchMs(ms) {
+    const safe = Math.max(0, Math.floor(Number(ms) || 0));
+    const totalSeconds = Math.floor(safe / 1000);
+    const tenths = Math.floor((safe % 1000) / 100);
+    return `${formatClockSeconds(totalSeconds)}.${tenths}`;
+  }
+
+  function recordStopwatchLap(stopwatch, nowMs = Date.now()) {
+    const totalMs = computeStopwatchMs(stopwatch, nowMs);
+    const existingLaps = Array.isArray(stopwatch?.laps) ? stopwatch.laps : [];
+    const prevTotal = existingLaps.length > 0 ? Number(existingLaps[existingLaps.length - 1].totalMs) || 0 : 0;
+    const splitMs = Math.max(0, totalMs - prevTotal);
+    return {
+      id: uid('lap'),
+      number: existingLaps.length + 1,
+      totalMs,
+      splitMs
+    };
+  }
+
   // Live session calculation: break time is excluded from net study duration.
   function computeSessionTiming(session, nowMs = Date.now()) {
     if (!session || typeof session.startedAt !== 'number') {
@@ -183,40 +213,53 @@
     return block?.done ? 'done' : 'planned';
   }
 
-  function validateBlock(block, existingBlocks = []) {
-    if (!block || typeof block !== 'object') return 'Geçersiz çalışma bloğu.';
+  function validateBlockCode(block, existingBlocks = []) {
+    if (!block || typeof block !== 'object') return 'valInvalidBlock';
     if (typeof block.title !== 'string' || !block.title.trim() || block.title.trim().length > 120) {
-      return 'Blok için kısa ve açıklayıcı bir başlık gir (en fazla 120 karakter).';
+      return 'valBlockTitle';
     }
-    if (!validDate(block.date)) return 'Geçerli bir tarih seç.';
-    if (!validTime(block.time)) return 'Geçerli bir başlangıç saati seç.';
+    if (!validDate(block.date)) return 'valBlockDate';
+    if (!validTime(block.time)) return 'valBlockTime';
     const duration = Number(block.duration);
     if (!Number.isInteger(duration) || duration < 10 || duration > 360 || duration % 5 !== 0) {
-      return 'Planlanan süre 10 ile 360 dakika arasında, 5 dakikalık adımlarla olmalı.';
+      return 'valBlockDuration';
     }
-    if (!Object.hasOwn(BLOCK_TYPES, block.type)) return 'Geçerli bir odak türü seç.';
+    if (!Object.hasOwn(BLOCK_TYPES, block.type)) return 'valBlockType';
     if (block.status !== undefined && !Object.hasOwn(BLOCK_STATUSES, block.status)) {
-      return 'Geçerli bir blok durumu seç.';
+      return 'valBlockStatus';
     }
     if (block.actualDuration !== null && block.actualDuration !== undefined) {
       const actual = Number(block.actualDuration);
       if (!Number.isInteger(actual) || actual < 0 || actual > 1440) {
-        return 'Gerçekleşen net süre 0 ile 1440 dakika arasında tam sayı olmalı.';
+        return 'valBlockActual';
       }
     }
     if (block.note !== undefined && (typeof block.note !== 'string' || block.note.length > 500)) {
-      return 'Not en fazla 500 karakter olabilir.';
+      return 'valBlockNote';
     }
     const start = timeToMinutes(block.time);
-    if (start + duration > 1440) return 'Çalışma bloğu aynı gün içinde bitmeli.';
+    if (start + duration > 1440) return 'valBlockMidnight';
     const overlaps = existingBlocks.some((other) => {
       if (!other || other.id === block.id || other.date !== block.date) return false;
       const otherStart = timeToMinutes(other.time);
       if (otherStart === null) return false;
       return start < otherStart + other.duration && start + duration > otherStart;
     });
-    if (overlaps) return 'Bu saat aralığında başka bir çalışma bloğu var. Farklı bir saat seç.';
+    if (overlaps) return 'valBlockOverlap';
     return '';
+  }
+
+  function validateBlock(block, existingBlocks = [], lang = 'tr') {
+    const code = validateBlockCode(block, existingBlocks);
+    if (!code) return '';
+    const i18n =
+      typeof module !== 'undefined' && module.exports
+        ? require('./i18n.js')
+        : globalThis.YorungeI18n;
+    if (i18n && typeof i18n.t === 'function') {
+      return i18n.t(lang, code);
+    }
+    return code;
   }
 
   function courseProgress(course) {
@@ -663,9 +706,13 @@
     startOfWeek,
     formatDuration,
     formatClockSeconds,
+    computeStopwatchMs,
+    formatStopwatchMs,
+    recordStopwatchLap,
     computeSessionTiming,
     finalizeSessionToLog,
     normalizeBlockStatus,
+    validateBlockCode,
     validateBlock,
     courseProgress,
     goalProgress,

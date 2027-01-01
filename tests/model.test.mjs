@@ -301,6 +301,42 @@ test('reading book progress and onboarding status work accurately', () => {
   assert.equal(Model.getOnboardingStatus(state).doneCount, 1);
 });
 
+test('stopwatch calculations, lap splits, formatting, and validation work cleanly', () => {
+  const sw = {
+    status: 'running',
+    elapsedMs: 12500, // 12.5s accumulated
+    startedAt: 100000,
+    laps: []
+  };
+  // 5 seconds later => 17.5s total
+  assert.equal(Model.computeStopwatchMs(sw, 105000), 17500);
+  assert.equal(Model.formatStopwatchMs(17500), '00:00:17.5');
+  assert.equal(Model.formatStopwatchMs(3661900), '01:01:01.9');
+
+  const lap1 = Model.recordStopwatchLap(sw, 105000);
+  assert.equal(lap1.number, 1);
+  assert.equal(lap1.totalMs, 17500);
+  assert.equal(lap1.splitMs, 17500);
+  sw.laps.push(lap1);
+
+  const lap2 = Model.recordStopwatchLap(sw, 112000);
+  assert.equal(lap2.number, 2);
+  assert.equal(lap2.totalMs, 24500);
+  assert.equal(lap2.splitMs, 7000);
+  sw.laps.push(lap2);
+
+  const state = Storage.createEmptyState();
+  state.stopwatch = sw;
+  assert.equal(Storage.validateState(state), true);
+
+  // Localized block validation works in both TR and EN
+  const errTr = Model.validateBlock({ title: '' }, [], 'tr');
+  const errEn = Model.validateBlock({ title: '' }, [], 'en');
+  assert.notEqual(errTr, '');
+  assert.notEqual(errEn, '');
+  assert.notEqual(errTr, errEn);
+});
+
 test('habitStreak counts consecutive days ending today or yesterday', () => {
   assert.equal(Model.habitStreak(['2027-01-01', '2026-12-31', '2026-12-30'], '2027-01-01'), 3);
   assert.equal(Model.habitStreak(['2026-12-31', '2026-12-30'], '2027-01-01'), 2);

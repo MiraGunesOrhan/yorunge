@@ -9,6 +9,7 @@ const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
 const appJs = fs.readFileSync(path.join(rootDir, 'src', 'app.js'), 'utf8');
 const modelJs = fs.readFileSync(path.join(rootDir, 'src', 'model.js'), 'utf8');
 const storageJs = fs.readFileSync(path.join(rootDir, 'src', 'storage.js'), 'utf8');
+const i18nJs = fs.readFileSync(path.join(rootDir, 'src', 'i18n.js'), 'utf8');
 const css = fs.readFileSync(path.join(rootDir, 'styles.css'), 'utf8');
 const readme = fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8');
 
@@ -25,14 +26,15 @@ test('no innerHTML usage in application scripts', () => {
   for (const [name, content] of [
     ['src/app.js', appJs],
     ['src/model.js', modelJs],
-    ['src/storage.js', storageJs]
+    ['src/storage.js', storageJs],
+    ['src/i18n.js', i18nJs]
   ]) {
     assert.equal(content.includes('innerHTML'), false, `${name} should not use innerHTML`);
   }
 });
 
 test('no personal data or ChatGPT/university references in application source files', () => {
-  const combined = [html, appJs, modelJs, storageJs, css].join('\n').toLowerCase();
+  const combined = [html, appJs, modelJs, storageJs, i18nJs, css].join('\n').toLowerCase();
   for (const forbidden of [
     'mira',
     'güneş',
