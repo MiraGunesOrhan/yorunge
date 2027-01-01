@@ -1,7 +1,7 @@
 {
-  "name": "Yörünge — Çalışma Planı",
+  "name": "Yörünge — Kişisel Çalışma ve Öğrenme Planı",
   "short_name": "Yörünge",
-  "description": "Ders çalışma planı, sınav takvimi, alışkanlık takibi ve not ortalaması hesaplayıcısı.",
+  "description": "Ücretsiz, üyeliksiz, tarayıcıda yerel çalışan çalışma planı, odak zamanlayıcısı, kronometre, okuma takibi ve not hesaplayıcı (TR/EN).",
   "lang": "tr",
   "start_url": "./index.html",
   "display": "standalone",

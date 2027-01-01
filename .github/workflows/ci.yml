@@ -14,5 +14,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/i18n.js
+          node --check src/model.js
+          node --check src/storage.js
+          node --check src/app.js
       - name: Run unit tests
         run: node --test tests/*.test.mjs
