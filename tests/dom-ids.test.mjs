@@ -10,11 +10,12 @@ const appJs = fs.readFileSync(path.join(rootDir, 'src', 'app.js'), 'utf8');
 const modelJs = fs.readFileSync(path.join(rootDir, 'src', 'model.js'), 'utf8');
 const storageJs = fs.readFileSync(path.join(rootDir, 'src', 'storage.js'), 'utf8');
 const css = fs.readFileSync(path.join(rootDir, 'styles.css'), 'utf8');
+const readme = fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8');
 
 test('every static #id queried in src/app.js exists in index.html', () => {
   const matches = [...appJs.matchAll(/\$\('#([a-zA-Z0-9_-]+)'\)/g)].map((m) => m[1]);
   const uniqueIds = [...new Set(matches)];
-  assert.ok(uniqueIds.length > 30, 'Expected to find UI element IDs in src/app.js');
+  assert.ok(uniqueIds.length > 50, 'Expected to find UI element IDs in src/app.js');
 
   const missing = uniqueIds.filter((id) => !new RegExp(`id="${id}"`).test(html));
   assert.deepEqual(missing, [], `Missing IDs in index.html: ${missing.join(', ')}`);
@@ -30,9 +31,25 @@ test('no innerHTML usage in application scripts', () => {
   }
 });
 
-test('no personal data or ChatGPT references in any public source file', () => {
+test('no personal data or ChatGPT/university references in application source files', () => {
   const combined = [html, appJs, modelJs, storageJs, css].join('\n').toLowerCase();
-  for (const forbidden of ['mira', 'güneş', 'chatgpt', 'openai', 'agu.edu.tr', 'anadolu.edu.tr', 'november-focus']) {
-    assert.equal(combined.includes(forbidden), false, `Found forbidden string: ${forbidden}`);
+  for (const forbidden of [
+    'mira',
+    'güneş',
+    'chatgpt',
+    'openai',
+    'agu.edu.tr',
+    'anadolu.edu.tr',
+    'november-focus',
+    'comp1001',
+    'math101',
+    'phys101'
+  ]) {
+    assert.equal(combined.includes(forbidden), false, `Found forbidden string in app source: ${forbidden}`);
   }
+});
+
+test('README contains public GitHub Pages URL and no ChatGPT links', () => {
+  assert.equal(readme.includes('https://miragunesorhan.github.io/yorunge/'), true);
+  assert.equal(readme.toLowerCase().includes('chatgpt'), false);
 });

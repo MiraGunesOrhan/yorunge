@@ -6,53 +6,109 @@ const require = createRequire(import.meta.url);
 const Model = require('../src/model.js');
 const Storage = require('../src/storage.js');
 
+test('clean empty state starts with zero personal/sample data and passes strict validation', () => {
+  const empty = Storage.createEmptyState();
+  assert.equal(empty.schemaVersion, 2);
+  assert.equal(empty.courses.length, 0);
+  assert.equal(empty.blocks.length, 0);
+  assert.equal(empty.studyLogs.length, 0);
+  assert.equal(empty.goals.length, 0);
+  assert.equal(empty.readingBooks.length, 0);
+  assert.equal(empty.readingLogs.length, 0);
+  assert.equal(empty.activeSession, null);
+  assert.equal(Storage.validateState(empty), true);
+
+  // Malformed backups are rejected
+  assert.equal(Storage.validateState({ schemaVersion: 1 }), false);
+  assert.equal(Storage.validateState(null), false);
+  assert.equal(Storage.migrateState({ version: 1 }), null);
+});
+
 test('date helpers work across arbitrary years and months', () => {
   assert.equal(Model.validDate('2025-02-28'), true);
   assert.equal(Model.validDate('2025-02-29'), false);
   assert.equal(Model.validDate('2028-02-29'), true);
   assert.equal(Model.addDays('2027-01-31', 1), '2027-02-01');
   assert.equal(Model.dayDifference('2027-01-01', '2027-01-11'), 10);
-  assert.equal(Model.startOfWeek('2027-01-01'), '2026-12-28'); // Friday -> Monday
-  assert.equal(Model.startOfWeek('2027-01-04'), '2027-01-04'); // Monday
+  assert.equal(Model.startOfWeek('2027-01-01'), '2026-12-28');
+  assert.equal(Model.startOfWeek('2027-01-04'), '2027-01-04');
 });
 
-test('validateBlock allows any valid date and detects overlaps', () => {
+test('live session timing excludes break time and prevents duplicate save', () => {
+  const start = Date.parse('2027-01-05T10:00:00Z');
+  const session = {
+    id: 'sess-1',
+    courseId: 'c1',
+    topicId: 't1',
+    title: 'İngilizce çalışma',
+    note: '',
+    startedAt: start,
+    pausedAt: null,
+    totalBreakMs: 10 * 60 * 1000, // 10 min break
+    status: 'running'
+  };
+
+  // 40 min elapsed - 10 min break = 30 min net
+  const end = start + 40 * 60 * 1000;
+  const timing = Model.computeSessionTiming(session, end);
+  assert.equal(timing.netMinutes, 30);
+  assert.equal(timing.breakMinutes, 10);
+
+  // While currently paused, ongoing pause is also excluded from net time
+  const pausedSession = { ...session, status: 'paused', pausedAt: start + 35 * 60 * 1000 };
+  const pausedTiming = Model.computeSessionTiming(pausedSession, end);
+  assert.equal(pausedTiming.netMinutes, 25);
+  assert.equal(pausedTiming.breakMinutes, 15);
+
+  const firstSave = Model.finalizeSessionToLog(session, end, []);
+  assert.ok(firstSave);
+  assert.equal(firstSave.minutes, 30);
+  assert.equal(firstSave.breakMinutes, 10);
+  assert.equal(firstSave.sessionId, 'sess-1');
+
+  // Duplicate save attempt with same sessionId is prevented
+  const duplicateSave = Model.finalizeSessionToLog(session, end, [firstSave]);
+  assert.equal(duplicateSave, null);
+});
+
+test('validateBlock checks overlaps, midnight boundary, and valid statuses', () => {
   const existing = [
     {
       id: 'b1',
-      date: '2024-05-10',
+      date: '2026-05-10',
       time: '10:00',
       courseId: '',
       title: 'Sabah bloğu',
       duration: 60,
       type: 'practice',
+      status: 'planned',
       done: false
     }
   ];
 
-  // Different year (not locked to Oct/Nov 2026)
   assert.equal(
     Model.validateBlock(
       {
         id: 'b2',
-        date: '2024-05-10',
+        date: '2026-05-10',
         time: '11:00',
         courseId: '',
         title: 'Bitişik blok',
         duration: 45,
-        type: 'review'
+        type: 'review',
+        status: 'done',
+        actualDuration: 40
       },
       existing
     ),
     ''
   );
 
-  // Overlapping block
   assert.notEqual(
     Model.validateBlock(
       {
         id: 'b3',
-        date: '2024-05-10',
+        date: '2026-05-10',
         time: '10:30',
         courseId: '',
         title: 'Çakışan blok',
@@ -64,7 +120,6 @@ test('validateBlock allows any valid date and detects overlaps', () => {
     ''
   );
 
-  // Past midnight
   assert.notEqual(
     Model.validateBlock({
       id: 'b4',
@@ -79,113 +134,175 @@ test('validateBlock allows any valid date and detects overlaps', () => {
   );
 });
 
-test('courseProgress and getOverallProgress never produce NaN on empty data', () => {
-  const empty = Storage.createEmptyState();
-  const overall = Model.getOverallProgress(empty);
-  assert.deepEqual(overall, { total: 0, done: 0, remaining: 0, percent: 0 });
-
-  const emptyCourseProgress = Model.courseProgress({
-    topics: [],
-    exerciseTarget: 0,
-    exerciseCompleted: 0
-  });
-  assert.equal(emptyCourseProgress.percent, 0);
-
-  const mixed = Model.courseProgress({
-    topics: [
-      { id: 't1', title: 'A', done: true, progress: 100 },
-      { id: 't2', title: 'B', done: false, progress: 50 }
-    ],
-    exerciseTarget: 20,
-    exerciseCompleted: 10
-  });
-  // (1 + 0.5 + 0.5) / 3 = 66.67% -> 67
-  assert.equal(mixed.percent, 67);
-});
-
-test('getStudyHistory only returns active days instead of generating empty rows across years', () => {
+test('last 4 weeks breakdown and course distribution preserve archived courses and report honest zeros', () => {
   const state = Storage.createEmptyState();
-  state.blocks.push({
-    id: 'b1',
-    date: '2025-01-10',
-    time: '09:00',
-    courseId: '',
-    title: 'Eski çalışma',
-    duration: 60,
-    type: 'practice',
-    done: true,
-    actualDuration: 60,
-    note: ''
-  });
-  state.studyLogs.push({
-    id: 'l1',
-    date: '2027-01-01',
-    courseId: '',
-    title: 'Bugünkü kayıt',
-    minutes: 45,
-    kind: 'study',
-    note: ''
-  });
+  state.courses.push(
+    {
+      id: 'c-active',
+      name: 'İngilizce',
+      short: 'ENG',
+      period: '',
+      weeklyTargetMinutes: 180,
+      color: '#2e7d6b',
+      priority: 3,
+      ects: 0,
+      archived: false,
+      examLabel: '',
+      examDate: '',
+      examTime: '',
+      strategy: '',
+      exerciseTarget: 0,
+      exerciseCompleted: 0,
+      topics: [],
+      gradeComponents: [],
+      grades: []
+    },
+    {
+      id: 'c-archived',
+      name: 'Eski Kurs',
+      short: 'ESK',
+      period: '2026 Güz',
+      weeklyTargetMinutes: 0,
+      color: '#7c6ab8',
+      priority: 2,
+      ects: 0,
+      archived: true,
+      examLabel: '',
+      examDate: '',
+      examTime: '',
+      strategy: '',
+      exerciseTarget: 0,
+      exerciseCompleted: 0,
+      topics: [],
+      gradeComponents: [],
+      grades: []
+    }
+  );
 
-  const rows = Model.getStudyHistory(state, '2027-01-01');
-  assert.equal(rows.length, 2);
-  assert.equal(rows[0].date, '2027-01-01');
-  assert.equal(rows[0].doneMinutes, 45);
-  assert.equal(rows[1].date, '2025-01-10');
-  assert.equal(rows[1].doneMinutes, 60);
+  state.studyLogs.push(
+    {
+      id: 'l1',
+      date: '2027-01-12',
+      courseId: 'c-active',
+      topicId: '',
+      title: 'Kelime çalışması',
+      minutes: 60,
+      breakMinutes: 5,
+      startTime: '10:00',
+      endTime: '11:05',
+      kind: 'study',
+      note: ''
+    },
+    {
+      id: 'l2',
+      date: '2026-12-30',
+      courseId: 'c-archived',
+      topicId: '',
+      title: 'Arşivlenmiş ders kaydı',
+      minutes: 40,
+      breakMinutes: 0,
+      startTime: '',
+      endTime: '',
+      kind: 'study',
+      note: ''
+    }
+  );
+
+  assert.equal(Storage.validateState(state), true);
+
+  const weeks = Model.getLastFourWeeks(state, '2027-01-14');
+  assert.equal(weeks.length, 4);
+  assert.equal(weeks[3].isCurrent, true);
+  assert.equal(weeks[3].doneMinutes, 60); // week of Jan 11-17
+  assert.equal(weeks[2].doneMinutes, 0); // week of Jan 4-10 (honest zero)
+  assert.equal(weeks[1].doneMinutes, 40); // week of Dec 28-Jan 3
+  assert.equal(weeks[0].doneMinutes, 0);
+
+  const dist = Model.getCourseTimeDistribution(state);
+  assert.equal(dist.length, 2);
+  assert.equal(dist[0].courseId, 'c-active');
+  assert.equal(dist[0].percent, 60);
+  assert.equal(dist[1].courseId, 'c-archived');
+  assert.equal(dist[1].archived, true);
+  assert.equal(dist[1].percent, 40);
 });
 
-test('weighted grade calculation and GPA handle partial weights and multiple items cleanly', () => {
-  const course = {
-    ects: 6,
+test('getMilestonesSplit never places past dates in upcoming', () => {
+  const state = Storage.createEmptyState();
+  state.goals.push(
+    { id: 'g-past', title: 'Geçmiş sınav', category: 'academic', priority: 2, courseId: '', date: '2027-01-01', note: '', steps: [] },
+    { id: 'g-today', title: 'Bugünkü teslim', category: 'homework', priority: 3, courseId: '', date: '2027-01-10', note: '', steps: [] },
+    { id: 'g-future', title: 'Gelecek proje', category: 'project', priority: 2, courseId: '', date: '2027-01-25', note: '', steps: [] }
+  );
+
+  const { upcoming, past } = Model.getMilestonesSplit(state, '2027-01-10');
+  assert.equal(upcoming.length, 2);
+  assert.equal(upcoming[0].title, 'Bugünkü teslim');
+  assert.equal(upcoming[0].daysLeft, 0);
+  assert.equal(upcoming[1].title, 'Gelecek proje');
+  assert.equal(upcoming[1].daysLeft, 15);
+  assert.equal(past.length, 1);
+  assert.equal(past[0].title, 'Geçmiş sınav');
+  assert.equal(past[0].daysLeft, -9);
+});
+
+test('grade calculation flags invalid weight sums (!= 100%) and calculates weighted averages', () => {
+  const incompleteWeights = {
+    ects: 5,
     gradeComponents: [
       { id: 'mid', label: 'Vize', weight: 30 },
-      { id: 'quiz', label: 'Quiz', weight: 20 },
-      { id: 'final', label: 'Final', weight: 50 }
+      { id: 'quiz', label: 'Quiz', weight: 20 }
+    ],
+    grades: [{ id: 'g1', componentId: 'mid', label: 'Vize 1', score: 90, maxScore: 100 }]
+  };
+  const warnRes = Model.calculateCourseGrade(incompleteWeights);
+  assert.equal(warnRes.weightValid, false);
+  assert.equal(warnRes.totalDefinedWeight, 50);
+
+  const validCourse = {
+    ects: 6,
+    gradeComponents: [
+      { id: 'mid', label: 'Vize', weight: 40 },
+      { id: 'final', label: 'Final', weight: 60 }
     ],
     grades: [
-      { id: 'g1', componentId: 'mid', label: 'Vize 1', score: 80, maxScore: 100 },
-      { id: 'g2', componentId: 'quiz', label: 'Quiz 1', score: 100, maxScore: 100 },
-      { id: 'g3', componentId: 'quiz', label: 'Quiz 2', score: 80, maxScore: 100 }
+      { id: 'g1', componentId: 'mid', label: 'Vize', score: 80, maxScore: 100 },
+      { id: 'g2', componentId: 'final', label: 'Final', score: 90, maxScore: 100 }
     ]
   };
+  const okRes = Model.calculateCourseGrade(validCourse);
+  assert.equal(okRes.weightValid, true);
+  assert.ok(Math.abs(okRes.current - 86) < 1e-9);
+  assert.equal(okRes.letter, 'BA');
 
-  const res = Model.calculateCourseGrade(course);
-  // mid: 0.8 * 30 = 24; quiz avg 0.9 * 20 = 18; total earned 42 over 50 weight => 84 / 100 (BB, 3.0)
-  assert.equal(res.gradedWeight, 50);
-  assert.ok(Math.abs(res.current - 84) < 1e-9);
-  assert.equal(res.letter, 'BB');
-  assert.equal(res.points, 3.0);
+  const gpa = Model.calculateSemesterGpa([validCourse]);
+  assert.ok(Math.abs(gpa.avg100 - 86) < 1e-9);
+  assert.ok(Math.abs(gpa.gpa - 3.5) < 1e-9);
+});
 
-  const gpa = Model.calculateSemesterGpa([
-    course,
-    { ects: 4, gradeComponents: [], grades: [{ id: 'g4', componentId: '', label: 'Proje', score: 95, maxScore: 100 }] }
-  ]);
-  // (3.0 * 6 + 4.0 * 4) / 10 = 3.4
-  assert.ok(Math.abs(gpa.gpa - 3.4) < 1e-9);
-  assert.equal(gpa.ects, 10);
-  assert.equal(gpa.gradedCourses, 2);
+test('reading book progress and onboarding status work accurately', () => {
+  const state = Storage.createEmptyState();
+  const initialOnboarding = Model.getOnboardingStatus(state);
+  assert.equal(initialOnboarding.doneCount, 0);
+
+  const book = { id: 'b1', title: 'Deneme Kitabı', author: 'Yazar', totalPages: 200, dailyTargetPages: 20 };
+  const logs = [
+    { id: 'r1', bookId: 'b1', date: '2027-01-01', pages: 30, minutes: 35, note: '' },
+    { id: 'r2', bookId: 'b1', date: '2027-01-02', pages: 50, minutes: 55, note: '' }
+  ];
+  const prog = Model.getBookProgress(book, logs);
+  assert.equal(prog.pagesRead, 80);
+  assert.equal(prog.minutesRead, 90);
+  assert.equal(prog.percent, 40);
+
+  state.readingBooks.push(book);
+  state.readingLogs.push(...logs);
+  assert.equal(Storage.validateState(state), true);
+  assert.equal(Model.getOnboardingStatus(state).doneCount, 1);
 });
 
 test('habitStreak counts consecutive days ending today or yesterday', () => {
   assert.equal(Model.habitStreak(['2027-01-01', '2026-12-31', '2026-12-30'], '2027-01-01'), 3);
   assert.equal(Model.habitStreak(['2026-12-31', '2026-12-30'], '2027-01-01'), 2);
   assert.equal(Model.habitStreak(['2026-12-28'], '2027-01-01'), 0);
-});
-
-test('sample state and empty state both pass strict validation and contain no personal data', () => {
-  const sample = Storage.createSampleState('2027-01-01');
-  const empty = Storage.createEmptyState();
-  assert.equal(Storage.validateState(sample), true);
-  assert.equal(Storage.validateState(empty), true);
-
-  const serialized = JSON.stringify(sample).toLowerCase();
-  assert.equal(serialized.includes('mira'), false);
-  assert.equal(serialized.includes('güneş'), false);
-  assert.equal(serialized.includes('chatgpt'), false);
-  assert.equal(serialized.includes('agu.edu.tr'), false);
-
-  // Reject malformed backups
-  assert.equal(Storage.validateState({ version: 1 }), false);
-  assert.equal(Storage.validateState(null), false);
 });

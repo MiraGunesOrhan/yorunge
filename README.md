@@ -1,28 +1,30 @@
-# Yörünge — Çalışma Planı
+# Yörünge — Kişisel Çalışma ve Öğrenme Planı
 
-Tarayıcıda tamamen yerel çalışan, döneme veya tek bir aya bağlı olmayan kişisel ders çalışma planlayıcısı, sınav takvimi, alışkanlık takibi ve not ortalaması hesaplayıcısı.
+**Canlı Uygulama:** https://miragunesorhan.github.io/yorunge/
 
-## Özellikler
+Yörünge; üniversite dersleri, yabancı dil, yazılım, sınav hazırlığı, kitap okuma veya kişisel gelişim için kullanabileceğin **ücretsiz, herkese açık, üyeliksiz ve tarayıcıda tamamen yerel çalışan** bir çalışma ve öğrenme planlayıcısıdır.
 
-- **Her dönem ve her tarih için genel kullanım:** Sabit bir aya veya sabit derslere bağlı değildir; istediğin kadar ders, sınav, ödev, proje ve hedef ekleyebilirsin.
-- **Haftalık çalışma planı:** Haftalar ve yıllar arasında gezinme, çakışma kontrollü çalışma blokları, günlük yapılacaklar listesi ve plansız oturumlar için manuel süre kaydı.
-- **Öncelik masası ve odak önerisi:** Yaklaşan sınav tarihlerine, ders önceliklerine ve kalan adımlara göre dinamik odak önerisi ve planlanan süre dağılımı.
-- **Günlük alışkanlık takibi:** Birden fazla günlük alışkanlık tanımlama, haftalık ilerleme ve seri (streak) takibi.
-- **Günlük çalışma süreleri:** Bu hafta, bu ay ve tüm zamanlar özeti ile aktif günlerin çalışma geçmişi.
-- **Notlar ve ağırlıklı GNO hesaplayıcı:** Her ders için syllabus ağırlıkları (vize, final, quiz, ödev vb.) ve alınan notlarla canlı ders ortalaması ve AKTS ağırlıklı dönem ortalaması.
-- **Tamamen gizli ve çevrimdışı dostu:** Sunucu, hesap veya harici sohbet bağlantısı yoktur. Tüm veriler tarayıcının `localStorage` alanında tutulur ve tek tıkla JSON olarak yedeklenip geri yüklenebilir.
-- **Açık / koyu tema ve PWA desteği:** Sistem temasına uyumlu açık/koyu mod ve tarayıcıdan uygulama olarak yüklenebilir yapı.
+## Öne Çıkan Özellikler
 
-## Kullanım
+- **Temiz başlangıç ve ilk kullanım rehberi:** Hiçbir kişisel veri veya sahte örnek kayıt olmadan boş ve sade bir çalışma alanıyla başlar; kapatılıp yeniden açılabilen adım adım başlangıç rehberi sunar.
+- **Dinamik ders / öğrenme alanı yönetimi:** İstediğin kadar ders veya öğrenme alanı ekle, düzenle, önceliğe veya ada göre sırala, **arşivle** (geçmiş raporlarını koruyarak) veya sil.
+- **Konu ve alt başlık takibi:** Her alan için konu/alt başlık ekle, ilerleme yüzdesi, hedef süre, hedef tarih ve not gir, yukarı/aşağı (`↑`/`↓`) düğmeleriyle sırala.
+- **Canlı çalışma zamanlayıcısı ve oturum kayıtları:** Başlat, mola ver, devam et, bitir ve kaydet veya iptal et. Mola süreleri net çalışma süresinden otomatik olarak ayrılır; sayfa yenilense bile devam eden oturum `localStorage` üzerinden korunur ve aynı oturumun çift kaydedilmesi engellenir.
+- **Haftalık çalışma planı:** Herhangi bir hafta/yıl arasında gezin, çakışma kontrollü çalışma blokları planla, blok durumunu (`Planlandı` / `Tamamlandı` / `Tamamlanmadı`) ve planlanan vs. gerçekleşen net süreyi ayrı takip et.
+- **İlerleme, istatistik ve raporlar:** Günlük, haftalık, aylık ve tüm zamanlar net çalışma süreleri; **son 4 haftanın ayrı ayrı çubuk raporu**, arşivlenen dersleri de koruyan ders/alan süre dağılımı ve haftalık hedef takibi.
+- **Okuma alışkanlığı ve günlük alışkanlıklar:** Kitap/okuma ekle, sayfa ve dakika kayıtlarıyla ilerleme çubuklarını izle, günlük alışkanlıklarda seri (streak) takip et.
+- **Hedefler, yaklaşan sınavlar ve not takibi:** Geçmiş tarihler “Yaklaşan” listesinden otomatik ayrılır. Her ders için özel değerlendirme ağırlıkları tanımlanır; ağırlık toplamı `%100` değilse hesaplama öncesi açık uyarı gösterilir.
+- **İsteğe bağlı cihaz içi AI yardımcısı:** Desteklenen tarayıcılarda yerel `LanguageModel` API’sini kullanır; desteklenmeyen tarayıcılarda dürüstçe bilgi verir. Hiçbir harici API anahtarı veya harici sohbet bağlantısı yoktur.
+- **Gizlilik ve veri yönetimi:** Tüm veriler yalnızca kullandığın tarayıcının `localStorage` alanında saklanır; cihazlar arası otomatik senkronizasyon yoktur. Tek tıkla JSON yedeği dışa aktarabilir, şema doğrulamalı olarak içe aktarabilir veya tüm verilerini silebilirsin.
 
-Herhangi bir kurulum veya derleme adımı gerekmez:
+## Yerel Kullanım ve Geliştirme
+
+Hiçbir derleme adımı veya sunucu gerekmez:
 
 - Doğrudan [`index.html`](index.html) dosyasını modern bir tarayıcıda açabilirsin, veya
-- Herhangi bir statik sunucu (ör. GitHub Pages, Cloudflare Pages, Netlify) ile yayınlayabilirsin.
+- Statik sunucu üzerinden (GitHub Pages vb.) yayınlayabilirsin.
 
-## Geliştirme ve Testler
-
-Birim testlerini çalıştırmak için Node.js 20+ yeterlidir:
+Otomatik testleri çalıştırmak için Node.js 20+ yeterlidir:
 
 ```bash
 node --test tests/*.test.mjs

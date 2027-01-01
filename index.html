@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17483f">
   <meta name="application-name" content="Yörünge">
-  <meta name="description" content="Ders çalışma planı, sınav takvimi, alışkanlık takibi ve not ortalaması hesaplayıcısı. Tamamen tarayıcıda çalışan kişisel çalışma panosu.">
-  <title>Yörünge — Çalışma Planı</title>
+  <meta name="description" content="Ders ve öğrenme alanlarını, konuları, çalışma oturumlarını, okuma alışkanlığını, hedefleri ve notlarını tarayıcında ücretsiz ve kişisel verisiz takip et.">
+  <title>Yörünge — Kişisel Çalışma ve Öğrenme Planı</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
   <script>
@@ -60,30 +60,32 @@
   <aside class="sidebar">
     <a class="brand" href="#dashboard" aria-label="Yörünge çalışma panosu">
       <img class="brand-mark" src="./icon.svg" width="36" height="36" alt="">
-      <span>Yörünge<span class="brand-sub">ÇALIŞMA PLANI</span></span>
+      <span>Yörünge<span class="brand-sub">ÖĞRENME ALANI</span></span>
     </a>
 
-    <div class="workspace-label">ÇALIŞMA ALANI</div>
+    <div class="workspace-label">MENÜ</div>
     <nav aria-label="Ana gezinme">
-      <a class="nav-item active" href="#dashboard" data-nav="dashboard"><span aria-hidden="true">◫</span> Genel bakış</a>
-      <a class="nav-item" href="#schedule" data-nav="schedule"><span aria-hidden="true">▦</span> Haftalık plan</a>
-      <a class="nav-item" href="#habits" data-nav="habits"><span aria-hidden="true">◎</span> Alışkanlıklar</a>
-      <a class="nav-item" href="#study-history" data-nav="study-history"><span aria-hidden="true">◷</span> Günlük süreler</a>
-      <a class="nav-item" href="#workload" data-nav="workload"><span aria-hidden="true">☑</span> Dersler &amp; hedefler</a>
-      <a class="nav-item" href="#grades" data-nav="grades"><span aria-hidden="true">↳</span> Notlar</a>
+      <a class="nav-item active" href="#dashboard" data-nav="dashboard"><span aria-hidden="true">◫</span> Genel Bakış</a>
+      <a class="nav-item" href="#schedule" data-nav="schedule"><span aria-hidden="true">▦</span> Çalışma Planı</a>
+      <a class="nav-item" href="#courses" data-nav="courses"><span aria-hidden="true">◈</span> Derslerim / Alanlar</a>
+      <a class="nav-item" href="#study-history" data-nav="study-history"><span aria-hidden="true">◷</span> Çalışma Geçmişi</a>
+      <a class="nav-item" href="#reading" data-nav="reading"><span aria-hidden="true">◎</span> Okuma Takibi</a>
+      <a class="nav-item" href="#goals" data-nav="goals"><span aria-hidden="true">☑</span> Hedefler ve Sınavlar</a>
+      <a class="nav-item" href="#grades" data-nav="grades"><span aria-hidden="true">↳</span> Not Takibi</a>
+      <a class="nav-item" href="#data-settings" data-nav="data-settings"><span aria-hidden="true">⚙</span> Ayarlar ve Veri</a>
     </nav>
 
     <div class="sidebar-note">
       <div class="tiny-star" aria-hidden="true">✦</div>
       <p>İlerleme bir alışkanlıktır.</p>
-      <span>Tek konu. Tek soru.<br>Her seferinde bir odak bloğu.</span>
+      <span>Tek konu. Tek oturum.<br>Kendi hızında, kendi yörüngende.</span>
     </div>
 
-    <button type="button" class="sidebar-bottom" id="open-settings-sidebar" aria-label="Çalışma alanı ayarlarını aç">
+    <button type="button" class="sidebar-bottom" id="open-settings-sidebar" aria-label="Profil ve çalışma alanı ayarlarını düzenle">
       <div class="avatar" id="profile-avatar">ÇA</div>
       <div>
         <strong id="sidebar-name">Çalışma Alanım</strong>
-        <span id="sidebar-period">Aktif Çalışma Planı</span>
+        <span id="sidebar-period">Kişisel Öğrenme Planı</span>
       </div>
       <span class="profile-dot" aria-hidden="true"></span>
     </button>
@@ -94,52 +96,60 @@
       <div class="breadcrumb">
         <span id="breadcrumb-name" style="margin:0;opacity:1;">Çalışma Alanım</span>
         <span aria-hidden="true">/</span>
-        <strong id="breadcrumb-period">Aktif Çalışma Planı</strong>
+        <strong id="breadcrumb-period">Kişisel Öğrenme Planı</strong>
       </div>
       <div class="topbar-right">
+        <button type="button" class="small-button" id="reopen-guide-top" hidden>★ Rehberi aç</button>
         <button type="button" class="small-button" id="theme-toggle" aria-label="Koyu modu aç" aria-pressed="false">☾ Koyu mod</button>
-        <button type="button" class="small-button" id="open-settings-top">⚙ Ayarlar</button>
         <button type="button" class="small-button" id="install-app">Uygulamayı yükle</button>
-        <span id="save-status" role="status">● Tarayıcıya kaydedildi</span>
+        <span id="save-status" role="status">● Bu tarayıcıya kaydedildi</span>
         <span class="private-tag">
           <svg width="12" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M5 7V5a3 3 0 016 0v2M4 7h8v7H4z" stroke="currentColor" stroke-width="1.5"/>
           </svg>
-          Yerel kayıt
+          Yerel &amp; Ücretsiz
         </span>
       </div>
     </header>
 
     <main>
-      <div id="sample-banner" class="sample-banner" hidden>
-        <div>
-          <strong>Örnek plan görüntüleniyor.</strong>
-          İstersen bu kartları düzenleyerek devam edebilir ya da tek tıkla temizleyip sıfırdan kendi planını kurabilirsin.
+      <!-- Dismissible & reopenable first-use onboarding guide -->
+      <section id="onboarding-card" class="onboarding-card" aria-labelledby="onboarding-title">
+        <div class="onboarding-head">
+          <div>
+            <div class="eyebrow">İLK KULLANIM REHBERİ</div>
+            <h2 id="onboarding-title">Yörünge’ye hoş geldin. Kendi öğrenme alanını oluşturarak başlayabilirsin.</h2>
+            <p>Üyelik gerekmez; tüm verilerin yalnızca bu tarayıcıda saklanır. Üniversite dersleri, İngilizce, yazılım, sınav hazırlığı veya kişisel gelişim için kullanabilirsin.</p>
+          </div>
+          <button type="button" class="small-button" id="dismiss-guide-btn">Rehberi kapat</button>
         </div>
-        <div class="sample-banner-actions">
-          <button type="button" class="small-button" id="clear-sample-btn">Örnekleri temizle</button>
-          <button type="button" class="small-button" id="dismiss-sample-btn">Örneklerle devam et</button>
+        <div id="onboarding-steps" class="onboarding-steps"></div>
+        <div class="onboarding-actions">
+          <button type="button" class="button primary" id="onboarding-add-course">＋ İlk dersini / öğrenme alanını ekle</button>
+          <button type="button" class="button secondary" id="onboarding-add-block">Çalışma bloğu planla</button>
+          <button type="button" class="button secondary" id="onboarding-start-timer">Zamanlayıcıyı başlat</button>
         </div>
-      </div>
+      </section>
 
+      <!-- Dashboard Hero -->
       <section id="dashboard" class="intro">
         <div>
           <div class="eyebrow" id="today-label">BUGÜN</div>
-          <h1>Her blokla bir adım daha yakın.</h1>
-          <p id="intro-subtitle">Büyük hedefler, küçük ve düzenli adımlar.</p>
+          <h1>Kendi hızında, bir adım daha yakın.</h1>
+          <p id="intro-subtitle">Kendi derslerini, konularını ve çalışma ritmini oluştur.</p>
         </div>
         <div class="intro-actions">
-          <button type="button" class="button secondary" id="add-course-top">＋ Ders ekle</button>
+          <button type="button" class="button secondary" id="add-course-top">＋ Ders / alan ekle</button>
           <button type="button" class="button primary" id="add-block-top">＋ Çalışma bloğu ekle</button>
         </div>
       </section>
 
       <section class="focus-banner" aria-label="Önerilen odak">
         <div class="focus-content">
-          <div class="banner-kicker"><span class="pulse-dot"></span> SIRADAKİ EN İYİ ADIM</div>
-          <h2 id="focus-title">Planına ilk dersini ekleyerek başla.</h2>
-          <p id="focus-description">Derslerini, yaklaşan sınav veya teslim tarihlerini ve çalışma adımlarını eklediğinde öncelikli odak önerisi burada görünür.</p>
-          <button type="button" class="button cream" id="focus-action">Çalışma bloğu planla ↗</button>
+          <div class="banner-kicker"><span class="pulse-dot"></span> SIRADAKİ ADIM</div>
+          <h2 id="focus-title">İlk dersini veya öğrenme alanını ekle.</h2>
+          <p id="focus-description">Ders veya öğrenme alanı eklediğinde, öncelik ve yaklaşan tarihlere göre sıradaki en iyi odak önerisi burada görünür.</p>
+          <button type="button" class="button cream" id="focus-action">İlk öğrenme alanını ekle ↗</button>
         </div>
         <div class="banner-art" aria-hidden="true">
           <div class="orbit"></div>
@@ -152,60 +162,90 @@
         </div>
       </section>
 
-      <section class="today-guidance" aria-label="Bugünün özeti">
-        <div>
-          <span class="guidance-tag">BUGÜNÜN ÖZETİ</span>
-          <strong id="guidance-title">Bugün için planlanan çalışma</strong>
-          <p id="guidance-detail"></p>
+      <!-- Live Study Session Timer (Section 5) -->
+      <section id="timer-panel" class="timer-panel" aria-labelledby="timer-heading">
+        <div class="timer-grid">
+          <div>
+            <div class="eyebrow">ÇALIŞMA OTURUMU VE ZAMANLAYICI</div>
+            <h2 id="timer-heading" style="margin:4px 0 4px;font-size:17px;font-family:Manrope,system-ui,sans-serif;">Odak oturumu başlat</h2>
+            <p class="section-caption">Mola süreleri otomatik olarak net çalışma süresinden hariç tutulur. Sayfa yenilense bile devam eden oturumun korunur.</p>
+            <div class="timer-controls-row">
+              <label>Ders / öğrenme alanı
+                <select id="timer-course"></select>
+              </label>
+              <label>Konu (isteğe bağlı)
+                <select id="timer-topic"></select>
+              </label>
+              <label>Oturum notu (isteğe bağlı)
+                <input type="text" id="timer-title" maxlength="120" placeholder="Örn. 2. ünite soru çözümü">
+              </label>
+            </div>
+          </div>
+
+          <div class="timer-readout">
+            <div class="timer-meta">
+              <span id="timer-status-pill" class="status-pill">● Hazır</span>
+              <span id="timer-break-info">Mola: 0 dk</span>
+            </div>
+            <div id="timer-clock" class="timer-clock" aria-live="off">00:00:00</div>
+            <div class="timer-buttons">
+              <button type="button" class="button primary" id="timer-start">▶ Başlat</button>
+              <button type="button" class="button secondary" id="timer-pause" hidden>⏸ Mola ver</button>
+              <button type="button" class="button primary" id="timer-resume" hidden>▶ Devam et</button>
+              <button type="button" class="button secondary" id="timer-finish" hidden>✓ Bitir ve kaydet</button>
+              <button type="button" class="danger-button" id="timer-cancel" hidden>İptal et</button>
+            </div>
+          </div>
         </div>
-        <span class="guidance-mark" aria-hidden="true">↗</span>
       </section>
 
-      <section class="stats-grid" aria-label="İlerleme özeti">
+      <!-- Key Stats -->
+      <section class="stats-grid" aria-label="Özet istatistikler">
         <div class="stat">
           <span class="stat-icon lavender" aria-hidden="true">◷</span>
           <div>
-            <span class="stat-label">Bugün tamamlanan çalışma</span>
+            <span class="stat-label">Bugün gerçekleşen net süre</span>
             <strong id="stat-today-time">0 dk</strong>
-            <span class="stat-foot" id="stat-today-detail">0 tamamlanan oturum</span>
+            <span class="stat-foot" id="stat-today-detail">Henüz kayıt yok</span>
+          </div>
+        </div>
+        <div class="stat">
+          <span class="stat-icon sky" aria-hidden="true">▦</span>
+          <div>
+            <span class="stat-label">Bu hafta net çalışma</span>
+            <strong id="stat-week-time">0 dk</strong>
+            <span class="stat-foot" id="stat-week-goal">Haftalık hedef belirlenmedi</span>
           </div>
         </div>
         <div class="stat">
           <span class="stat-icon mint" aria-hidden="true">✓</span>
           <div>
-            <span class="stat-label">Genel ilerleme</span>
+            <span class="stat-label">Tamamlanma oranı</span>
             <strong id="stat-progress">%0</strong>
-            <span class="stat-foot" id="stat-units">0 / 0 adım tamamlandı</span>
+            <span class="stat-foot" id="stat-units">0 / 0 konu ve adım</span>
           </div>
         </div>
         <div class="stat">
-          <span class="stat-icon peach" aria-hidden="true">↗</span>
+          <span class="stat-icon peach" aria-hidden="true">◈</span>
           <div>
-            <span class="stat-label">Kalan çalışma adımı</span>
-            <strong id="stat-remaining">0</strong>
-            <span class="stat-foot" id="stat-remaining-detail">Ders konuları ve hedefler</span>
+            <span class="stat-label">Aktif ders / alanlar</span>
+            <strong id="stat-courses-count">0</strong>
+            <span class="stat-foot" id="stat-remaining-detail">0 bekleyen adım</span>
           </div>
         </div>
       </section>
 
-      <section class="exam-section" aria-labelledby="milestones-heading">
-        <div class="section-heading">
-          <h2 id="milestones-heading">Yaklaşan sınav ve teslimler</h2>
-          <span class="quiet-label" id="milestones-caption">TARİHE GÖRE SIRALI</span>
-        </div>
-        <div id="exam-cards" class="exam-grid"></div>
-      </section>
-
+      <!-- Weekly Schedule + Priority Desk -->
       <div class="plan-layout">
         <section id="schedule" class="schedule-panel panel" aria-labelledby="schedule-heading">
           <div class="section-heading">
             <div>
-              <h2 id="schedule-heading">Haftalık çalışma planı</h2>
-              <p class="section-caption">Blokları tamamlandıkça işaretle, dilediğin güne taşı veya plansız çalışma süreni ekle.</p>
+              <h2 id="schedule-heading">Çalışma Planı</h2>
+              <p class="section-caption">Haftanın günleri arasında gezin, çalışma blokları planla ve planlanan ile gerçekleşen süreyi ayrı takip et.</p>
             </div>
             <div class="heading-actions">
-              <button type="button" class="text-button" id="add-log-inline">＋ Süre kaydet</button>
-              <button type="button" class="text-button" id="add-block-inline">＋ Blok ekle</button>
+              <button type="button" class="text-button" id="add-log-inline">＋ Manuel süre</button>
+              <button type="button" class="text-button" id="add-block-inline">＋ Çalışma bloğu ekle</button>
             </div>
           </div>
 
@@ -229,37 +269,37 @@
 
           <div class="day-todos">
             <div class="day-todos-head">
-              <strong>Günün yapılacakları</strong>
+              <strong>Bu gün için hızlı görevler</strong>
             </div>
             <div id="day-todo-list"></div>
             <form id="day-todo-form" class="inline-add-form">
-              <input type="text" id="day-todo-input" maxlength="140" placeholder="Bu gün için kısa bir görev ekle..." aria-label="Seçili gün için yeni görev">
+              <input type="text" id="day-todo-input" maxlength="140" placeholder="Örn. Ders notlarını özetle veya 20 soru çöz" aria-label="Seçili gün için yeni görev">
               <button type="submit" class="small-button">Ekle</button>
             </form>
           </div>
 
-          <p class="schedule-help">Saatler yerel saat dilimine göredir. Tamamlanan bloklar ve manuel kayıtlar günlük çalışma süresine otomatik eklenir.</p>
+          <p class="schedule-help">Saatler tarayıcının yerel saatine göredir. Planlanan bloklar yalnızca "Tamamlandı" olarak işaretlendiğinde net çalışma süresine eklenir.</p>
         </section>
 
         <aside class="priority-panel panel" aria-labelledby="priority-heading">
           <div class="section-heading">
             <div>
-              <h2 id="priority-heading">Öncelik masası</h2>
-              <p class="section-caption">Önemli dersleri her an göz önünde tut.</p>
+              <h2 id="priority-heading">Öncelik Masası</h2>
+              <p class="section-caption">Aktif ders ve öğrenme alanlarını önceliklendir.</p>
             </div>
-            <button type="button" class="text-button" id="add-course-priority">＋ Ders</button>
+            <button type="button" class="text-button" id="add-course-priority">＋ Alan ekle</button>
           </div>
           <div id="priority-list"></div>
-          <div class="desk-note" id="desk-note">
+          <div class="desk-note">
             <span aria-hidden="true">◈</span>
             <div>
-              <strong id="desk-note-title">Odak dengesi</strong>
-              <p id="desk-note-body">Ders ekledikçe öncelik sırasını ve haftalık plan dağılımını buradan yönetebilirsin.</p>
+              <strong id="desk-note-title">Öncelik ve denge</strong>
+              <p id="desk-note-body">Ders veya öğrenme alanı eklediğinde en yakın tarih ve odak dengesi burada görünür.</p>
             </div>
           </div>
           <div class="focus-mix">
             <div>
-              <strong>Planlanan odak dağılımı</strong>
+              <strong>Planlanan blok dağılımı</strong>
               <span id="mix-total">0 dk</span>
             </div>
             <div id="mix-bar" class="mix-bar"></div>
@@ -268,42 +308,39 @@
         </aside>
       </div>
 
-      <section id="habits" class="panel reading-habit" aria-labelledby="habit-title">
+      <!-- Dynamic Courses / Learning Areas (Section 3) -->
+      <section id="courses" class="section-gap" aria-labelledby="courses-heading">
         <div class="section-heading">
           <div>
-            <div class="eyebrow">ALIŞKANLIK TAKİBİ</div>
-            <h2 id="habit-title">Günlük alışkanlıklar</h2>
-            <p class="section-caption">Her gün sürdürmek istediğin alışkanlıkları işaretle ve serini takip et.</p>
+            <div class="eyebrow">DİNAMİK ÇALIŞMA ALANLARI</div>
+            <h2 id="courses-heading" class="large-heading">Derslerim / Öğrenme Alanlarım</h2>
+            <p class="section-caption">Üniversite dersleri, İngilizce, yazılım, sınav hazırlığı veya kişisel gelişim — istediğin kadar alan ve konu oluştur.</p>
           </div>
           <div class="heading-actions">
-            <button type="button" class="small-button" id="add-habit-btn">＋ Alışkanlık ekle</button>
+            <button type="button" class="small-button" id="sort-courses-priority">Önceliğe göre</button>
+            <button type="button" class="small-button" id="sort-courses-name">Ada göre</button>
+            <button type="button" class="small-button" id="toggle-archived-courses">Arşivlenenler (0)</button>
+            <button type="button" class="button primary" id="add-course-section">＋ Yeni ders / alan ekle</button>
           </div>
         </div>
-        <div class="week-toolbar">
-          <strong id="habit-week-label"></strong>
-          <div>
-            <button type="button" class="icon-button" id="habit-previous-week" aria-label="Önceki alışkanlık haftası">‹</button>
-            <button type="button" class="small-button" id="habit-today">Bu hafta</button>
-            <button type="button" class="icon-button" id="habit-next-week" aria-label="Sonraki alışkanlık haftası">›</button>
-          </div>
-        </div>
-        <div id="habit-list" class="habit-list"></div>
+        <div id="course-cards" class="workload-grid"></div>
       </section>
 
-      <section id="study-history" class="study-history panel" aria-labelledby="history-title">
+      <!-- Study History & Reports (Section 7) -->
+      <section id="study-history" class="panel section-gap" aria-labelledby="history-title">
         <div class="section-heading">
           <div>
-            <div class="eyebrow">HER GÜN BİR ADIM</div>
-            <h2 id="history-title">Günlük çalışma sürelerin</h2>
-            <p class="section-caption">Tamamlanan bloklar ve eklediğin süre kayıtları. Bir güne tıklayarak o günün planına gidebilirsin.</p>
+            <div class="eyebrow">İLERLEME, İSTATİSTİK VE RAPORLAR</div>
+            <h2 id="history-title">Çalışma Geçmişi ve Raporlar</h2>
+            <p class="section-caption">Tüm değerler gerçek kayıtlarından hesaplanır; veri yoksa sıfır olarak gösterilir.</p>
           </div>
           <div class="heading-actions">
-            <button type="button" class="small-button" id="add-log-history">＋ Manuel süre ekle</button>
-            <strong id="history-total" class="history-total">0 dk</strong>
+            <button type="button" class="small-button" id="add-log-history">＋ Manuel çalışma kaydı</button>
+            <strong id="history-total" class="history-total">0 dk net</strong>
           </div>
         </div>
 
-        <div class="study-periods" aria-label="Dönemsel çalışma süreleri">
+        <div class="study-periods" aria-label="Dönemsel çalışma özetleri">
           <article>
             <h3>Bu hafta</h3>
             <strong id="study-week-total">0 dk</strong>
@@ -315,10 +352,29 @@
             <p id="study-month-detail"></p>
           </article>
           <article>
+            <h3>Planlanan vs Gerçekleşen (Bu hafta)</h3>
+            <strong id="study-plan-vs-actual">0 dk / 0 dk</strong>
+            <p id="study-plan-vs-actual-detail"></p>
+          </article>
+          <article>
             <h3>Tüm kayıtlar</h3>
             <strong id="study-all-total">0 dk</strong>
             <p id="study-all-detail"></p>
           </article>
+        </div>
+
+        <div class="reports-grid">
+          <div class="report-box">
+            <h3>Son 4 hafta (Haftalık net çalışma süresi · dk/saat)</h3>
+            <p class="section-caption">Her çubuk ilgili Pazartesi–Pazar haftasının toplam net çalışma süresini gösterir.</p>
+            <div id="four-week-chart" class="four-week-bars" role="img" aria-label="Son dört haftalık net çalışma süresi grafiği"></div>
+          </div>
+
+          <div class="report-box">
+            <h3>Ders / öğrenme alanı bazında süre dağılımı</h3>
+            <p class="section-caption">Arşivlenen alanların geçmiş kayıtları raporlarda korunur.</p>
+            <div id="course-dist-list" class="dist-list"></div>
+          </div>
         </div>
 
         <div class="history-scroll">
@@ -326,8 +382,8 @@
             <thead>
               <tr>
                 <th scope="col">Gün</th>
-                <th scope="col">Kayda geçen süre</th>
-                <th scope="col">Oturum ve plan</th>
+                <th scope="col">Gerçekleşen net süre</th>
+                <th scope="col">Planlanan &amp; oturum özeti</th>
               </tr>
             </thead>
             <tbody id="history-rows"></tbody>
@@ -335,64 +391,167 @@
         </div>
       </section>
 
-      <section id="workload" class="workload-section" aria-labelledby="workload-heading">
+      <!-- Reading & Habit Tracker (Section 8) -->
+      <section id="reading" class="panel section-gap" aria-labelledby="reading-title">
         <div class="section-heading">
           <div>
-            <h2 id="workload-heading" class="large-heading">Dersler ve hedefler</h2>
-            <p class="section-caption">Ders konularını, alıştırma hedeflerini ve yaklaşan projelerini tek yerden yönet.</p>
+            <div class="eyebrow">OKUMA ALIŞKANLIĞI VE GÜNLÜK RİTİM</div>
+            <h2 id="reading-title">Okuma Takibi ve Alışkanlıklar</h2>
+            <p class="section-caption">Okuduğun kitapları, günlük sayfa/süre kayıtlarını ve düzenli alışkanlıklarını takip et.</p>
           </div>
           <div class="heading-actions">
-            <button type="button" class="small-button" id="add-course-workload">＋ Ders ekle</button>
-            <button type="button" class="small-button" id="add-goal-btn">＋ Hedef ekle</button>
-            <button type="button" class="small-button" id="export-data">↓ Yedeği dışa aktar</button>
+            <button type="button" class="small-button" id="add-book-btn">＋ Kitap ekle</button>
+            <button type="button" class="small-button" id="add-reading-log-btn">＋ Okuma kaydet</button>
+            <button type="button" class="small-button" id="add-habit-btn">＋ Alışkanlık ekle</button>
           </div>
         </div>
 
-        <h3 class="subsection-title">Dersler ve çalışma adımları</h3>
-        <div id="course-cards" class="workload-grid"></div>
+        <h3 style="font-size:14px;margin:6px 0 10px;">Kitaplarım ve okuma ilerlemesi</h3>
+        <div id="book-list" class="book-grid"></div>
 
-        <h3 class="subsection-title">Yaklaşan hedefler ve projeler</h3>
-        <div id="goal-cards" class="workload-grid"></div>
+        <div id="reading-history-wrap" style="margin-bottom:20px;">
+          <h3 style="font-size:14px;margin:10px 0 8px;">Son okuma kayıtları</h3>
+          <div id="reading-log-list" class="dialog-list"></div>
+        </div>
 
-        <section id="grades" class="panel grades-panel" aria-labelledby="grades-title">
-          <div class="section-heading">
+        <div style="border-top:1px solid var(--line);padding-top:16px;">
+          <div class="week-toolbar" style="margin-top:0;">
+            <strong id="habit-week-label"></strong>
             <div>
-              <h3 id="grades-title" style="margin:0;font-size:17px;">Notlar ve dönem ortalaması</h3>
-              <p class="section-caption">Her ders için değerlendirme ağırlıklarını ve notlarını girerek ağırlıklı dönem ortalamanı takip et.</p>
+              <button type="button" class="icon-button" id="habit-previous-week" aria-label="Önceki alışkanlık haftası">‹</button>
+              <button type="button" class="small-button" id="habit-today">Bu hafta</button>
+              <button type="button" class="icon-button" id="habit-next-week" aria-label="Sonraki alışkanlık haftası">›</button>
             </div>
           </div>
-          <div id="semester-grades"></div>
-          <div id="grade-courses"></div>
-        </section>
+          <div id="habit-list" class="habit-list"></div>
+        </div>
+      </section>
+
+      <!-- Goals & Upcoming Exams (Section 9) -->
+      <section id="goals" class="section-gap" aria-labelledby="goals-heading">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">SINAVLAR, ÖDEVLER VE PROJELER</div>
+            <h2 id="goals-heading" class="large-heading">Hedefler ve Yaklaşan Sınavlar</h2>
+            <p class="section-caption">Tarihe kalan gün otomatik hesaplanır. Geçmiş tarihler “Yaklaşan” listesinde gösterilmez.</p>
+          </div>
+          <div class="heading-actions">
+            <button type="button" class="button primary" id="add-goal-btn">＋ Sınav / hedef ekle</button>
+          </div>
+        </div>
+
+        <h3 style="font-size:15px;margin:8px 0 12px;">Yaklaşan tarihler</h3>
+        <div id="upcoming-milestones" class="exam-grid"></div>
+        <details id="past-milestones-box" class="past-milestones" hidden>
+          <summary id="past-milestones-summary">Geçmiş tarihler (0)</summary>
+          <div id="past-milestones" class="exam-grid"></div>
+        </details>
+
+        <h3 style="font-size:15px;margin:22px 0 12px;">Adımlı hedef ve proje kartları</h3>
+        <div id="goal-cards" class="workload-grid"></div>
+      </section>
+
+      <!-- Grades (Section 9) -->
+      <section id="grades" class="panel section-gap" aria-labelledby="grades-title">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">NOT VE AĞIRLIK HESAPLAMA</div>
+            <h2 id="grades-title">Not Takibi</h2>
+            <p class="section-caption">Her ders için kendi değerlendirme kalemlerini ve yüzdelik ağırlıklarını tanımla; sabit bir üniversite sistemine bağlı değildir.</p>
+          </div>
+        </div>
+        <div id="semester-grades"></div>
+        <div id="grade-courses"></div>
+      </section>
+
+      <!-- Settings & Data Management (Section 10) -->
+      <section id="data-settings" class="panel section-gap" aria-labelledby="data-settings-title">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">GİZLİLİK VE VERİ YÖNETİMİ</div>
+            <h2 id="data-settings-title">Ayarlar ve Veri Yönetimi</h2>
+            <p class="section-caption">Yörünge tamamen yerel çalışır; hesap oluşturman gerekmez ve verilerin hiçbir sunucuya gönderilmez.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3>Çalışma alanı ve günlük hedef</h3>
+            <p class="form-note">Profil adını, dönem etiketini ve günlük çalışma hedefini kendine göre düzenleyebilirsin.</p>
+            <div class="settings-actions">
+              <button type="button" class="button secondary" id="open-settings-panel">⚙ Çalışma alanı ayarlarını düzenle</button>
+              <button type="button" class="button secondary" id="reopen-guide-settings">★ İlk kullanım rehberini aç</button>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3>Gizlilik, yedekleme ve yerel saklama</h3>
+            <ul class="privacy-list">
+              <li>Verilerin yalnızca bu tarayıcının yerel depolama alanında (<code>localStorage</code>) saklanır.</li>
+              <li>Veriler cihazlar veya tarayıcılar arasında <strong>otomatik senkronize olmaz</strong>.</li>
+              <li>Tarayıcı verileri temizlenirse yerel kayıtların silinebilir; düzenli JSON yedeği almanı öneririz.</li>
+              <li><strong>Uyarı:</strong> Dışa aktarılan JSON yedek dosyası tüm kişisel çalışma verilerini içerir; güvenli bir yerde sakla.</li>
+            </ul>
+            <div class="settings-actions">
+              <button type="button" class="button primary" id="export-data">↓ JSON yedeği dışa aktar</button>
+              <button type="button" class="button secondary" id="import-data">↑ JSON yedeği içe aktar</button>
+              <button type="button" class="danger-button" id="delete-all-data">Tüm verilerimi sil</button>
+              <input id="import-file" type="file" accept="application/json,.json" hidden>
+            </div>
+          </div>
+        </div>
       </section>
 
       <footer>
-        <span>Yörünge · Tüm verilerin yalnızca bu tarayıcıda saklanır. <span aria-hidden="true">✦</span></span>
-        <div class="footer-actions">
-          <button type="button" id="import-data" class="footer-button">Yedeği içe aktar</button>
-          <button type="button" id="load-sample-footer" class="footer-button">Örnek planı yükle</button>
-          <button type="button" id="reset-all-footer" class="footer-button">Tüm verileri sıfırla</button>
-          <input id="import-file" type="file" accept="application/json,.json" hidden>
-        </div>
+        <span>Yörünge · Herkese açık, ücretsiz ve tarayıcıda yerel çalışan çalışma alanı. <span aria-hidden="true">✦</span></span>
+        <span>Veriler cihazında saklanır · Otomatik bulut senkronizasyonu yoktur.</span>
       </footer>
     </main>
   </div>
 
-  <!-- Study block dialog -->
+  <!-- Optional On-Device AI Dock (Section 11) -->
+  <aside class="ai-dock" aria-label="İsteğe bağlı cihaz içi AI yardımcısı">
+    <section id="ai-panel" class="ai-panel" aria-labelledby="ai-title" hidden>
+      <header class="ai-header">
+        <div>
+          <div class="eyebrow">İSTEĞE BAĞLI · DESTEKLENEN TARAYICIDA</div>
+          <h2 id="ai-title">Yörünge AI (Cihaz İçi)</h2>
+        </div>
+        <button id="ai-close" type="button" class="icon-button" aria-label="AI panelini kapat">×</button>
+      </header>
+      <p id="ai-status" class="section-caption" role="status"></p>
+      <div id="ai-messages" class="ai-messages" role="log" aria-live="polite"></div>
+      <form id="ai-form">
+        <label for="ai-input" style="font-size:12px;font-weight:600;">Soru veya planlama mesajı</label>
+        <div class="ai-input-row">
+          <input id="ai-input" type="text" maxlength="1000" placeholder="Örn. 2 saatlik çalışma için mola önerisi ver" required>
+          <button id="ai-send" class="small-button" type="submit">Gönder</button>
+        </div>
+      </form>
+    </section>
+    <button id="ai-toggle" type="button" class="button secondary" aria-expanded="false" aria-controls="ai-panel">✦ AI (İsteğe bağlı)</button>
+  </aside>
+
+  <!-- Study Block Dialog -->
   <dialog id="block-dialog" aria-labelledby="block-dialog-title">
     <form id="block-form">
       <div class="dialog-heading">
         <div>
-          <div class="eyebrow">ODAK BLOĞU</div>
+          <div class="eyebrow">ÇALIŞMA BLOĞU</div>
           <h2 id="block-dialog-title">Çalışma bloğu ekle</h2>
         </div>
         <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
       </div>
-      <label class="field">Ders
-        <select id="block-course"></select>
-      </label>
-      <label class="field">Ne üzerinde çalışacaksın?
-        <input type="text" id="block-title" required maxlength="120" placeholder="Örn. Karma soru çözümü veya konu tekrarı">
+      <div class="form-grid">
+        <label class="field">Ders / öğrenme alanı
+          <select id="block-course"></select>
+        </label>
+        <label class="field">Konu (isteğe bağlı)
+          <select id="block-topic"></select>
+        </label>
+      </div>
+      <label class="field">Açıklama / Ne çalışacaksın?
+        <input type="text" id="block-title" required maxlength="120" placeholder="Örn. İngilizce kelime tekrarı veya 3. ünite soruları">
       </label>
       <div class="form-grid">
         <label class="field">Tarih
@@ -403,19 +562,31 @@
         </label>
       </div>
       <div class="form-grid">
-        <label class="field">Süre (dakika)
+        <label class="field">Planlanan süre (dk)
           <input type="number" id="block-duration" min="10" max="360" step="5" required value="50">
         </label>
         <label class="field">Odak türü
           <select id="block-type">
             <option value="practice">Soru pratiği</option>
-            <option value="topics">Konu / slayt</option>
+            <option value="topics">Konu / kaynak</option>
             <option value="review">Tekrar ve kontrol</option>
           </select>
         </label>
       </div>
+      <div class="form-grid">
+        <label class="field">Durum
+          <select id="block-status">
+            <option value="planned">Planlandı</option>
+            <option value="done">Tamamlandı</option>
+            <option value="missed">Tamamlanmadı</option>
+          </select>
+        </label>
+        <label class="field">Gerçekleşen net süre (dk, isteğe bağlı)
+          <input type="number" id="block-actual-duration" min="0" max="1440" step="1" placeholder="Boşsa planlanan süre kullanılır">
+        </label>
+      </div>
       <label class="field">Not (isteğe bağlı)
-        <input type="text" id="block-note" maxlength="500" placeholder="Örn. Önce çözümsüz dene, hataları işaretle">
+        <input type="text" id="block-note" maxlength="500" placeholder="Örn. Çözümsüz dene, hataları işaretle">
       </label>
       <p class="form-error" id="block-error" role="alert"></p>
       <div class="dialog-actions">
@@ -427,39 +598,51 @@
     </form>
   </dialog>
 
-  <!-- Manual study log dialog -->
+  <!-- Manual Study Log Dialog -->
   <dialog id="log-dialog" aria-labelledby="log-dialog-title">
     <form id="log-form">
       <div class="dialog-heading">
         <div>
           <div class="eyebrow">ÇALIŞMA KAYDI</div>
-          <h2 id="log-dialog-title">Manuel çalışma süresi ekle</h2>
+          <h2 id="log-dialog-title">Manuel çalışma kaydı ekle</h2>
         </div>
         <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
       </div>
-      <p class="form-note">Planlamadan çalıştığın oturumları veya ders katılımını doğrudan gün toplamına ekleyebilirsin.</p>
       <div class="form-grid">
         <label class="field">Tarih
           <input type="date" id="log-date" required>
         </label>
-        <label class="field">Süre (dakika)
+        <label class="field">Net çalışma süresi (dk)
           <input type="number" id="log-minutes" min="1" max="1440" step="1" required value="45">
         </label>
       </div>
       <div class="form-grid">
-        <label class="field">Ders
+        <label class="field">Ders / öğrenme alanı
           <select id="log-course"></select>
         </label>
-        <label class="field">Tür
-          <select id="log-kind">
-            <option value="study">Bireysel çalışma</option>
-            <option value="class">Ders katılımı</option>
-          </select>
+        <label class="field">Mola süresi (dk, net süreye eklenmez)
+          <input type="number" id="log-break" min="0" max="1440" step="1" value="0">
         </label>
       </div>
-      <label class="field">Açıklama
-        <input type="text" id="log-title" required maxlength="160" placeholder="Örn. Geçmiş sınav soruları çözümü">
-      </label>
+      <div class="form-grid">
+        <label class="field">Başlangıç saati (isteğe bağlı)
+          <input type="time" id="log-start-time">
+        </label>
+        <label class="field">Bitiş saati (isteğe bağlı)
+          <input type="time" id="log-end-time">
+        </label>
+      </div>
+      <div class="form-grid">
+        <label class="field">Kayıt türü
+          <select id="log-kind">
+            <option value="study">Bireysel çalışma</option>
+            <option value="class">Ders / eğitim katılımı</option>
+          </select>
+        </label>
+        <label class="field">Açıklama
+          <input type="text" id="log-title" required maxlength="160" placeholder="Örn. Deneme çözümü ve analiz">
+        </label>
+      </div>
       <p class="form-error" id="log-error" role="alert"></p>
       <div class="dialog-actions">
         <button type="button" id="delete-log" class="danger-button" hidden>Kaydı sil</button>
@@ -470,22 +653,30 @@
     </form>
   </dialog>
 
-  <!-- Course dialog -->
+  <!-- Course / Learning Area Dialog -->
   <dialog id="course-dialog" aria-labelledby="course-dialog-title">
     <form id="course-form">
       <div class="dialog-heading">
         <div>
-          <div class="eyebrow">DERS AYARLARI</div>
-          <h2 id="course-dialog-title">Yeni ders ekle</h2>
+          <div class="eyebrow">DERS / ÖĞRENME ALANI</div>
+          <h2 id="course-dialog-title">Yeni ders / öğrenme alanı ekle</h2>
         </div>
         <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
       </div>
       <div class="form-grid">
-        <label class="field">Ders adı
-          <input type="text" id="course-name" required maxlength="100" placeholder="Örn. Olasılık ve İstatistik">
+        <label class="field">Ders / öğrenme alanı adı
+          <input type="text" id="course-name" required maxlength="100" placeholder="Örn. İngilizce, Yazılım, ALES, Matematik">
         </label>
-        <label class="field">Kısa etiket / kod
-          <input type="text" id="course-short" maxlength="24" placeholder="Örn. MAT201">
+        <label class="field">Kısa etiket (isteğe bağlı)
+          <input type="text" id="course-short" maxlength="24" placeholder="Örn. ENG, PY, MAT101">
+        </label>
+      </div>
+      <div class="form-grid">
+        <label class="field">Dönem (isteğe bağlı)
+          <input type="text" id="course-period" maxlength="60" placeholder="Örn. 2027 Bahar veya Genel">
+        </label>
+        <label class="field">Haftalık hedef (dakika, 0 = yok)
+          <input type="number" id="course-weekly-target" min="0" max="10080" step="15" value="0">
         </label>
       </div>
       <div class="form-grid">
@@ -496,36 +687,37 @@
             <option value="1">Düşük</option>
           </select>
         </label>
-        <label class="field">AKTS / Kredi
-          <input type="number" id="course-ects" min="0" max="60" step="0.5" value="5">
+        <label class="field">AKTS / Kredi (not takibi için, isteğe bağlı)
+          <input type="number" id="course-ects" min="0" max="60" step="0.5" value="0">
         </label>
       </div>
-      <div class="field" style="margin:12px 0;">
-        <span style="display:block;font-size:12px;font-weight:600;">Renk</span>
+      <div style="margin:10px 0;">
+        <span style="display:block;font-size:12px;font-weight:600;">Renk etiketi</span>
         <div id="course-swatches" class="color-swatches" role="group" aria-label="Ders rengi seçimi"></div>
       </div>
       <div class="form-grid">
-        <label class="field">Yaklaşan sınav / teslim adı
-          <input type="text" id="course-exam-label" maxlength="80" placeholder="Örn. Vize, Final, Lab">
+        <label class="field">Yaklaşan sınav / teslim adı (isteğe bağlı)
+          <input type="text" id="course-exam-label" maxlength="80" placeholder="Örn. Vize, YDS, Proje Teslimi">
         </label>
-        <label class="field">Sınav / teslim tarihi
+        <label class="field">Sınav / teslim tarihi (isteğe bağlı)
           <input type="date" id="course-exam-date">
         </label>
       </div>
       <div class="form-grid">
-        <label class="field">Sınav saati (isteğe bağlı)
+        <label class="field">Saat (isteğe bağlı)
           <input type="time" id="course-exam-time">
         </label>
         <label class="field">Soru / alıştırma hedefi (0 = kapalı)
           <input type="number" id="course-exercise-target" min="0" max="5000" step="1" value="0">
         </label>
       </div>
-      <label class="field">Çalışma stratejisi / not (isteğe bağlı)
-        <textarea id="course-strategy" maxlength="600" placeholder="Bu derse nasıl çalışmayı planlıyorsun?"></textarea>
+      <label class="field">Açıklama / çalışma stratejisi (isteğe bağlı)
+        <textarea id="course-strategy" maxlength="600" placeholder="Bu alanda nasıl ilerlemek istiyorsun?"></textarea>
       </label>
       <p class="form-error" id="course-error" role="alert"></p>
       <div class="dialog-actions">
-        <button type="button" id="delete-course" class="danger-button" hidden>Dersi sil</button>
+        <button type="button" id="archive-course-btn" class="button secondary" hidden>Arşivle</button>
+        <button type="button" id="delete-course" class="danger-button" hidden>Kalıcı sil</button>
         <span class="spacer"></span>
         <button type="button" class="button secondary close-dialog">Vazgeç</button>
         <button type="submit" class="button primary">Kaydet</button>
@@ -533,29 +725,35 @@
     </form>
   </dialog>
 
-  <!-- Topic dialog -->
+  <!-- Topic Dialog -->
   <dialog id="topic-dialog" aria-labelledby="topic-dialog-title">
     <form id="topic-form">
       <div class="dialog-heading">
         <div>
-          <div class="eyebrow">ÇALIŞMA ADIMI</div>
-          <h2 id="topic-dialog-title">Adım ekle</h2>
+          <div class="eyebrow">KONU / ALT BAŞLIK</div>
+          <h2 id="topic-dialog-title">Konu ekle</h2>
         </div>
         <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
       </div>
-      <label class="field">Konu veya görev başlığı
-        <input type="text" id="topic-title" required maxlength="140" placeholder="Örn. 3. ünite soruları">
+      <label class="field">Konu adı
+        <input type="text" id="topic-title" required maxlength="140" placeholder="Örn. Koşullu ifadeler, 1. bölüm özeti">
+      </label>
+      <label class="field">Açıklama / not (isteğe bağlı)
+        <textarea id="topic-note" maxlength="400" placeholder="Kaynak, sayfa aralığı veya dikkat edilecek noktalar"></textarea>
       </label>
       <div class="form-grid">
         <label class="field">İlerleme (%)
           <input type="number" id="topic-progress" min="0" max="100" step="5" required value="0">
         </label>
-        <label class="field">Hedef tarih (isteğe bağlı)
-          <input type="date" id="topic-target-date">
+        <label class="field">Hedef süre (dk, 0 = yok)
+          <input type="number" id="topic-target-minutes" min="0" max="10000" step="5" value="0">
         </label>
       </div>
+      <label class="field">Hedef tarih (isteğe bağlı)
+        <input type="date" id="topic-target-date">
+      </label>
       <div class="dialog-actions">
-        <button type="button" id="delete-topic" class="danger-button" hidden>Adımı sil</button>
+        <button type="button" id="delete-topic" class="danger-button" hidden>Konuyu sil</button>
         <span class="spacer"></span>
         <button type="button" class="button secondary close-dialog">Vazgeç</button>
         <button type="submit" class="button primary">Kaydet</button>
@@ -563,18 +761,18 @@
     </form>
   </dialog>
 
-  <!-- Goal dialog -->
+  <!-- Goal / Exam Dialog -->
   <dialog id="goal-dialog" aria-labelledby="goal-dialog-title">
     <form id="goal-form">
       <div class="dialog-heading">
         <div>
-          <div class="eyebrow">HEDEF / PROJE</div>
-          <h2 id="goal-dialog-title">Yeni hedef ekle</h2>
+          <div class="eyebrow">HEDEF / SINAV</div>
+          <h2 id="goal-dialog-title">Yeni sınav veya hedef ekle</h2>
         </div>
         <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
       </div>
-      <label class="field">Hedef başlığı
-        <input type="text" id="goal-title" required maxlength="120" placeholder="Örn. Dönem projesi sunumu veya ödev teslimi">
+      <label class="field">Başlık
+        <input type="text" id="goal-title" required maxlength="120" placeholder="Örn. Vize sınavı, Proje teslimi, Sertifika sınavı">
       </label>
       <div class="form-grid">
         <label class="field">Kategori
@@ -582,23 +780,30 @@
             <option value="academic">Sınav</option>
             <option value="homework">Ödev</option>
             <option value="project">Proje</option>
-            <option value="personal">Kişisel / Topluluk</option>
+            <option value="personal">Kişisel / Genel</option>
           </select>
         </label>
-        <label class="field">İlgili ders (isteğe bağlı)
-          <select id="goal-course"></select>
+        <label class="field">Öncelik
+          <select id="goal-priority">
+            <option value="3">Yüksek</option>
+            <option value="2" selected>Orta</option>
+            <option value="1">Düşük</option>
+          </select>
         </label>
       </div>
       <div class="form-grid">
-        <label class="field">Hedef / teslim tarihi (isteğe bağlı)
+        <label class="field">Bağlı ders / alan (isteğe bağlı)
+          <select id="goal-course"></select>
+        </label>
+        <label class="field">Tarih (isteğe bağlı)
           <input type="date" id="goal-date">
         </label>
-        <label class="field">Kısa not (isteğe bağlı)
-          <input type="text" id="goal-note" maxlength="300" placeholder="Örn. Grup toplantısı öncesi hazırla">
-        </label>
       </div>
-      <label class="field">Hazırlık adımları (her satıra bir adım)
-        <textarea id="goal-steps" placeholder="Kapsamı belirle&#10;İlk taslağı hazırla&#10;Son kontrolü yap"></textarea>
+      <label class="field">Açıklama (isteğe bağlı)
+        <input type="text" id="goal-note" maxlength="300" placeholder="Kapsam, teslim yeri veya hatırlatma">
+      </label>
+      <label class="field">Hazırlık adımları (her satıra bir adım, isteğe bağlı)
+        <textarea id="goal-steps" placeholder="Kapsamı çıkar&#10;Örnek soruları çöz&#10;Son tekrarı yap"></textarea>
       </label>
       <p class="form-error" id="goal-error" role="alert"></p>
       <div class="dialog-actions">
@@ -610,7 +815,80 @@
     </form>
   </dialog>
 
-  <!-- Grade manager dialog -->
+  <!-- Book Dialog -->
+  <dialog id="book-dialog" aria-labelledby="book-dialog-title">
+    <form id="book-form">
+      <div class="dialog-heading">
+        <div>
+          <div class="eyebrow">OKUMA TAKİBİ</div>
+          <h2 id="book-dialog-title">Yeni kitap / okuma ekle</h2>
+        </div>
+        <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
+      </div>
+      <label class="field">Kitap veya okuma adı
+        <input type="text" id="book-title" required maxlength="140" placeholder="Örn. Atomik Alışkanlıklar veya Makale Serisi">
+      </label>
+      <label class="field">Yazar / kaynak (isteğe bağlı)
+        <input type="text" id="book-author" maxlength="100" placeholder="Örn. James Clear">
+      </label>
+      <div class="form-grid">
+        <label class="field">Toplam sayfa sayısı (0 = belirsiz)
+          <input type="number" id="book-total-pages" min="0" max="20000" step="1" value="0">
+        </label>
+        <label class="field">Günlük sayfa hedefi (isteğe bağlı)
+          <input type="number" id="book-daily-target" min="0" max="1000" step="1" value="0">
+        </label>
+      </div>
+      <p class="form-error" id="book-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="delete-book" class="danger-button" hidden>Kitabı sil</button>
+        <span class="spacer"></span>
+        <button type="button" class="button secondary close-dialog">Vazgeç</button>
+        <button type="submit" class="button primary">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Reading Log Dialog -->
+  <dialog id="reading-log-dialog" aria-labelledby="reading-log-dialog-title">
+    <form id="reading-log-form">
+      <div class="dialog-heading">
+        <div>
+          <div class="eyebrow">OKUMA KAYDI</div>
+          <h2 id="reading-log-dialog-title">Okuma kaydı ekle</h2>
+        </div>
+        <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
+      </div>
+      <div class="form-grid">
+        <label class="field">Kitap / okuma
+          <select id="rlog-book" required></select>
+        </label>
+        <label class="field">Tarih
+          <input type="date" id="rlog-date" required>
+        </label>
+      </div>
+      <div class="form-grid">
+        <label class="field">Okunan sayfa
+          <input type="number" id="rlog-pages" min="0" max="5000" step="1" value="20">
+        </label>
+        <label class="field">Süre (dakika)
+          <input type="number" id="rlog-minutes" min="0" max="1440" step="1" value="25">
+        </label>
+      </div>
+      <label class="field">Not (isteğe bağlı)
+        <input type="text" id="rlog-note" maxlength="300" placeholder="Kısa özet veya kalınan bölüm">
+      </label>
+      <p class="form-error" id="rlog-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="delete-rlog" class="danger-button" hidden>Kaydı sil</button>
+        <span class="spacer"></span>
+        <button type="button" class="button secondary close-dialog">Vazgeç</button>
+        <button type="submit" class="button primary">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Grade Manager Dialog -->
   <dialog id="grade-dialog" aria-labelledby="grade-dialog-title">
     <div class="dialog-heading">
       <div>
@@ -620,25 +898,25 @@
       <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
     </div>
 
-    <h3 style="font-size:13px;margin:0 0 6px;">Değerlendirme bileşenleri (Syllabus ağırlıkları)</h3>
+    <h3 style="font-size:13px;margin:0 0 6px;">Değerlendirme kalemleri ve ağırlıklar (%)</h3>
     <div id="grade-comp-list" class="dialog-list"></div>
-    <form id="grade-comp-form" class="form-grid" style="align-items:end;margin-bottom:18px;">
-      <label class="field" style="margin:0;">Bileşen adı
+    <form id="grade-comp-form" class="form-grid" style="align-items:end;margin-bottom:16px;">
+      <label class="field" style="margin:0;">Kalem adı
         <input type="text" id="gc-label" required maxlength="80" placeholder="Örn. Vize, Quiz, Final">
       </label>
       <div style="display:flex;gap:8px;align-items:end;">
         <label class="field" style="margin:0;flex:1;">Ağırlık (%)
-          <input type="number" id="gc-weight" required min="1" max="100" step="0.5" placeholder="30">
+          <input type="number" id="gc-weight" required min="0.5" max="100" step="0.5" placeholder="40">
         </label>
         <button type="submit" class="button secondary" style="min-height:40px;">Ekle</button>
       </div>
     </form>
 
-    <h3 style="font-size:13px;margin:0 0 6px;">Kaydedilen notlar</h3>
+    <h3 style="font-size:13px;margin:0 0 6px;">Alınan notlar</h3>
     <div id="grade-entry-list" class="dialog-list"></div>
     <form id="grade-entry-form">
       <div class="form-grid">
-        <label class="field" style="margin:6px 0;">Bileşen
+        <label class="field" style="margin:6px 0;">Kalem
           <select id="ge-component"></select>
         </label>
         <label class="field" style="margin:6px 0;">Not başlığı
@@ -662,7 +940,7 @@
     </form>
   </dialog>
 
-  <!-- Habit dialog -->
+  <!-- Habit Dialog -->
   <dialog id="habit-dialog" aria-labelledby="habit-dialog-title">
     <form id="habit-form">
       <div class="dialog-heading">
@@ -673,7 +951,7 @@
         <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
       </div>
       <label class="field">Alışkanlık adı
-        <input type="text" id="habit-name" required maxlength="80" placeholder="Örn. Kitap okuma, İngilizce pratiği, yürüyüş">
+        <input type="text" id="habit-name" required maxlength="80" placeholder="Örn. Günlük okuma, 20 dk İngilizce, yürüyüş">
       </label>
       <div class="dialog-actions">
         <button type="button" id="delete-habit" class="danger-button" hidden>Alışkanlığı sil</button>
@@ -684,26 +962,29 @@
     </form>
   </dialog>
 
-  <!-- Settings dialog -->
+  <!-- Settings Dialog -->
   <dialog id="settings-dialog" aria-labelledby="settings-dialog-title">
     <form id="settings-form">
       <div class="dialog-heading">
         <div>
           <div class="eyebrow">ÇALIŞMA ALANI</div>
-          <h2 id="settings-dialog-title">Plan ayarları</h2>
+          <h2 id="settings-dialog-title">Çalışma alanı ayarları</h2>
         </div>
         <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
       </div>
-      <label class="field">Çalışma alanı / Profil adı
+      <label class="field">Çalışma alanı adı
         <input type="text" id="settings-name" required maxlength="80" placeholder="Örn. Çalışma Alanım">
       </label>
       <label class="field">Dönem etiketi
-        <input type="text" id="settings-period" required maxlength="80" placeholder="Örn. 2026 Bahar Dönemi">
+        <input type="text" id="settings-period" required maxlength="80" placeholder="Örn. 2027 Bahar veya Kişisel Plan">
       </label>
       <label class="field">Alt başlık
-        <input type="text" id="settings-subtitle" maxlength="160" placeholder="Büyük hedefler, küçük ve düzenli adımlar.">
+        <input type="text" id="settings-subtitle" maxlength="180" placeholder="Kendi derslerini, konularını ve çalışma ritmini oluştur.">
       </label>
-      <p class="form-note">Tüm verilerin yalnızca bu tarayıcıda tutulur. Cihaz değiştirmek için Yedeği dışa aktar ve içe aktar düğmelerini kullanabilirsin.</p>
+      <label class="field">Günlük çalışma hedefi (dakika, 0 = kapalı)
+        <input type="number" id="settings-daily-goal" min="0" max="1440" step="15" value="0">
+      </label>
+      <p class="form-note">Tüm verilerin yalnızca bu tarayıcıda tutulur; cihazlar arası otomatik senkronizasyon yoktur.</p>
       <div class="dialog-actions">
         <span class="spacer"></span>
         <button type="button" class="button secondary close-dialog">Vazgeç</button>
@@ -712,7 +993,7 @@
     </form>
   </dialog>
 
-  <!-- Install dialog -->
+  <!-- Install Dialog -->
   <dialog id="install-dialog" aria-labelledby="install-title">
     <div class="dialog-heading">
       <div>
@@ -722,12 +1003,12 @@
       <button type="button" class="icon-button close-dialog" aria-label="Pencereyi kapat">×</button>
     </div>
     <ul class="install-steps">
-      <li><strong>Bilgisayar · Chrome:</strong> Adres çubuğundaki yükle simgesine veya ⋯ menüsünde <strong>Yayınla, kaydet ve paylaş → Sayfayı uygulama olarak yükle</strong> seçeneğine tıkla.</li>
+      <li><strong>Bilgisayar · Chrome:</strong> Adres çubuğundaki yükle simgesi veya ⋯ menüsünde <strong>Yayınla, kaydet ve paylaş → Sayfayı uygulama olarak yükle</strong>.</li>
       <li><strong>Bilgisayar · Edge:</strong> ⋯ menüsünde <strong>Uygulamalar → Bu siteyi uygulama olarak yükle</strong>.</li>
       <li><strong>Android · Chrome:</strong> ⋯ menüsünde <strong>Ana ekrana ekle → Yükle</strong>.</li>
       <li><strong>iPhone / iPad · Safari:</strong> Paylaş düğmesi → <strong>Ana Ekrana Ekle</strong>.</li>
     </ul>
-    <p class="form-note">Kayıtların tarayıcı profiline bağlıdır. Başka bir cihaza geçerken JSON yedeğini dışa aktarıp içe aktarabilirsin.</p>
+    <p class="form-note">Kayıtların tarayıcı profiline bağlıdır. Başka cihaza taşımak için Ayarlar bölümünden JSON yedeği dışa aktarabilirsin.</p>
     <div class="dialog-actions">
       <span class="spacer"></span>
       <button type="button" class="button primary close-dialog">Tamam</button>
