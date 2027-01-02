@@ -1,101 +1,103 @@
-# Yörünge — Kişisel Çalışma ve Öğrenme Planı
+# Yörünge — Personal Study & Learning Workspace
+
+> **Language:** **English** · [Türkçe](README.tr.md)
 
 [![CI](https://github.com/MiraGunesOrhan/yorunge/actions/workflows/ci.yml/badge.svg)](https://github.com/MiraGunesOrhan/yorunge/actions/workflows/ci.yml)
 [![Deploy to GitHub Pages](https://github.com/MiraGunesOrhan/yorunge/actions/workflows/pages.yml/badge.svg)](https://github.com/MiraGunesOrhan/yorunge/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-17483f.svg)](LICENSE)
-[![Languages](https://img.shields.io/badge/Lang-TR%20%7C%20EN-2e7d6b.svg)](#dil-desteği-tr--en)
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-4f7fa3.svg)](#proje-mimarisi)
+[![Languages](https://img.shields.io/badge/Lang-TR%20%7C%20EN-2e7d6b.svg)](#language-support-tr--en)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-4f7fa3.svg)](#project-architecture)
 
-> **Canlı Uygulama / Live Demo:** https://miragunesorhan.github.io/yorunge/
+> **Live Demo:** https://miragunesorhan.github.io/yorunge/
 
-**Yörünge**; üniversite dersleri, yabancı dil, yazılım, sınav hazırlığı, kitap okuma veya kişisel gelişim için tasarlanmış **ücretsiz, herkese açık, üyeliksiz ve tarayıcıda tamamen yerel çalışan** bir çalışma ve öğrenme alanıdır.
+**Yörünge** is a **free, open-source, no-account, local-first** study and learning workspace built for university courses, foreign languages, programming, exam prep, reading, and personal growth.
 
-Hiçbir sunucuya veri göndermez, hesap oluşturma istemez ve sıfır bağımlılıkla doğrudan tarayıcıda (veya GitHub Pages üzerinde) çalışır.
+It sends no data to any server, requires no sign-up, and runs directly in the browser (or on GitHub Pages) with zero runtime dependencies.
 
 ---
 
-## Temel Özellikler
+## Key Features
 
-| Alan | Özellikler |
+| Area | Features |
 | :--- | :--- |
-| **Temiz Başlangıç & Rehber** | İlk açılışta hiçbir kişisel veri veya sahte örnek kayıt içermez. Kapatılıp istenildiğinde yeniden açılabilen adım adım ilk kullanım rehberi sunar. |
-| **Dinamik Ders / Öğrenme Alanları** | İstediğin kadar ders veya öğrenme alanı oluştur (ör. İngilizce, Yazılım, ALES, Matematik, Kitap Okuma); öncelik/ada göre sırala, renk ve haftalık hedef ata, **arşivle** (geçmiş raporlar korunur) veya sil. |
-| **Konu & Alt Başlık Yönetimi** | Her alan için konu ekle, ilerleme yüzdesi (`%0–100`), hedef süre, hedef tarih ve not gir; `↑`/`↓` düğmeleriyle sırala. |
-| **Odak Zamanlayıcısı** | Ders/konu seçerek canlı odak oturumu başlat, mola ver, devam et, bitir ve kaydet veya iptal et. Mola süresi net çalışma süresinden otomatik ayrılır; sayfa yenilense bile devam eden oturum korunur ve çift kayıt engellenir. |
-| **Kronometre (Stopwatch)** | `00:00:00.0` (100 ms) hassasiyetli kronometre; Başlat / Durdur / Devam et, ara süreli **Tur (Lap)** tablosu, sıfırlama, yenileme koruması ve ölçümü tek tıkla çalışma kaydına aktarma. |
-| **Haftalık Çalışma Planı** | Herhangi bir hafta/yıl arasında gezin, çakışma kontrollü çalışma blokları ekle, durum (`Planlandı` / `Tamamlandı` / `Tamamlanmadı`) ve planlanan vs. gerçekleşen net süreyi ayrı takip et, günlük hızlı görevler ekle. |
-| **İlerleme & Raporlar** | Günlük, haftalık, aylık ve tüm zamanlar net süre özetleri; **son 4 haftanın ayrı çubuk grafiği**, arşivli alanları koruyan süre dağılımı ve haftalık hedef gerçekleşme oranı. |
-| **Okuma & Alışkanlık Takibi** | Kitap/okuma ekle, sayfa ve dakika kayıtlarıyla ilerleme çubuklarını izle; günlük alışkanlıklarda gelecek gün kilitli seri (streak) takibi yap. |
-| **Hedefler, Sınavlar & Notlar** | Tarihli hedef ve sınavlarda otomatik gün sayacı (geçmiş tarihler “Yaklaşan” listesinden otomatik ayrılır). Her ders için özel değerlendirme ağırlıkları tanımlanır; ağırlık toplamı `%100` değilse hesaplama öncesi açık uyarı gösterilir. |
-| **Dil Desteği (`TR / EN`)** | Üst çubuktan (`🌐 EN` / `🌐 TR`) veya Ayarlar bölümünden anlık Türkçe–İngilizce geçiş; tarih, süre, bildirim ve doğrulama mesajları dahil tam yerelleştirme. |
-| **İsteğe Bağlı Cihaz İçi AI** | Desteklenen tarayıcılarda yerleşik `LanguageModel` API’sini kullanır; desteklenmeyen tarayıcılarda dürüstçe bilgi verir. Harici API anahtarı veya harici sohbet bağlantısı yoktur. |
-| **Tema, PWA & Erişilebilirlik** | Sistem temasına duyarlı açık/koyu mod (WCAG AA kontrast), klavye/ekran okuyucu uyumlu erişilebilirlik, mobil duyarlı düzen ve PWA yükleme desteği. |
+| **Clean Start & Onboarding Guide** | Starts completely empty with zero personal data or dummy records. Includes a dismissible, reopenable step-by-step getting started guide. |
+| **Dynamic Courses & Learning Areas** | Create as many courses or learning areas as you need (e.g., English, Software, Math, Reading); sort by priority or name, assign colors and weekly targets, **archive** (preserving historical reports), or delete. |
+| **Topics & Subtopics** | Add topics per area with progress percentage (`0–100%`), target duration, target date, and notes; reorder with `↑`/`↓` buttons. |
+| **Focus Timer** | Start a live focus session for a course/topic, take breaks, resume, finish & save, or cancel. Break time is automatically excluded from net study duration; active sessions survive page reloads and duplicate saves are prevented. |
+| **Stopwatch** | High-precision `00:00:00.0` (100 ms) stopwatch with Start / Pause / Resume, split **Lap** table, reset, reload persistence, and one-click transfer into a study log entry. |
+| **Weekly Study Planner** | Navigate any week or year, add overlap-checked study blocks, track status (`Planned` / `Completed` / `Not completed`) and planned vs. actual net duration separately, and add daily quick tasks. |
+| **Progress & Reports** | Daily, weekly, monthly, and all-time net duration summaries; **last-4-weeks bar chart**, course time distribution preserving archived areas, and weekly goal completion rate. |
+| **Reading & Habit Tracker** | Add books/readings and track progress bars via page and minute logs; track daily habit streaks with future dates locked. |
+| **Goals, Exams & Grade Calculator** | Automatic countdown for dated goals and exams (past dates move automatically out of the "Upcoming" list). Define custom grading weights per course with an explicit warning before calculation if weights do not total `100%`. |
+| **Language Support (`TR / EN`)** | Instant Turkish–English switching from the top bar (`🌐 EN` / `🌐 TR`) or Settings, including full localization of dates, durations, notifications, and validation messages. |
+| **Optional On-Device AI** | Uses the browser's built-in `LanguageModel` API where supported, and clearly reports when unavailable. No external API keys or third-party chat links. |
+| **Themes, PWA & Accessibility** | System-aware light/dark mode (WCAG AA contrast), keyboard and screen-reader accessible UI, responsive mobile layout, and installable PWA support. |
 
 ---
 
-## Gizlilik ve Veri Yönetimi
+## Privacy & Data Management
 
-- **Tamamen yerel saklama:** Tüm veriler yalnızca kullandığın tarayıcının `localStorage` alanında saklanır; hiçbir sunucuya veya üçüncü taraf servise gönderilmez.
-- **Kullanılan tarayıcı anahtarları:**
-  - `yorunge-workspace-v2` — Çalışma alanı verileri (`schemaVersion: 2`)
-  - `yorunge-theme` — Açık/koyu tema tercihi (`light` / `dark`)
-  - `yorunge-lang` — Arayüz dili tercihi (`tr` / `en`)
-- **Senkronizasyon sınırı:** Cihazlar veya tarayıcılar arasında otomatik senkronizasyon yoktur. Tarayıcı verileri temizlenirse yerel kayıtlar silinebilir.
-- **JSON Yedekleme & İçe Aktarma:** *Ayarlar ve Veri Yönetimi* bölümünden tüm verilerini tek tıkla JSON olarak dışa aktarabilir, şema doğrulamalı (`validateState`) içe aktarma ile başka bir cihaza taşıyabilir veya onaylı olarak tüm yerel verilerini silebilirsin. Bozuk/geçersiz bir dosya yüklendiğinde mevcut verilerin korunur.
+- **100% local storage:** All data stays inside your browser's `localStorage` and is never sent to any server or third-party service.
+- **Browser storage keys used:**
+  - `yorunge-workspace-v2` — Workspace data (`schemaVersion: 2`)
+  - `yorunge-theme` — Light/dark theme preference (`light` / `dark`)
+  - `yorunge-lang` — Interface language preference (`tr` / `en`)
+- **Sync boundary:** There is no automatic sync across devices or browsers. Clearing browser storage may remove local records.
+- **JSON Backup & Import:** From *Settings & Data Management*, export all your data to JSON in one click, move it to another device with schema-validated (`validateState`) import, or wipe all local data with confirmation. Existing data stays intact if a corrupted or invalid file is uploaded.
 
 ---
 
-## Proje Mimarisi
+## Project Architecture
 
-Yörünge derleme (build) adımı veya harici npm paketi gerektirmez; hem doğrudan `index.html` dosyası açılarak (`file://`) hem de herhangi bir statik barındırıcıda (GitHub Pages, Cloudflare Pages, Netlify) çalışır.
+Yörünge requires no build step and no external npm packages; it runs both by opening `index.html` directly (`file://`) and on any static host (GitHub Pages, Cloudflare Pages, Netlify).
 
 ```text
 yorunge/
-├── index.html                        # Ana uygulama kabuğu, görünümler ve erişilebilir dialoglar
-├── styles.css                        # Açık/koyu tema değişkenleri ve duyarlı (responsive) tasarım
-├── icon.svg                          # Uygulama ikonu
-├── manifest.webmanifest              # PWA manifest dosyası
-├── .nojekyll                         # GitHub Pages statik yayın işareti
+├── index.html                        # Main app shell, views, and accessible dialogs
+├── styles.css                        # Light/dark theme variables and responsive layout
+├── icon.svg                          # Application icon
+├── manifest.webmanifest              # PWA manifest
+├── .nojekyll                         # GitHub Pages static publishing marker
 ├── src/
-│   ├── i18n.js                       # Türkçe / İngilizce sözlük, yer tutucu ve süre biçimlendirme
-│   ├── model.js                      # Saf iş mantığı (zamanlayıcı, kronometre, raporlar, notlar, doğrulamalar)
-│   ├── storage.js                    # localStorage kalıcılığı, şema göçü ve sıkı doğrulama
-│   └── app.js                        # XSS-güvenli (innerHTML'siz) DOM oluşturma ve etkileşim katmanı
+│   ├── i18n.js                       # Turkish / English dictionary, interpolation, and duration formatting
+│   ├── model.js                      # Pure business logic (timer, stopwatch, reports, grades, validators)
+│   ├── storage.js                    # localStorage persistence, schema migration, and strict validation
+│   └── app.js                        # XSS-safe (no innerHTML) DOM rendering and interaction layer
 ├── tests/
-│   ├── model.test.mjs                # Model, kronometre, zamanlayıcı, rapor ve not birim testleri
-│   ├── i18n.test.mjs                 # TR/EN anahtar eşitliği ve yer tutucu tutarlılık testleri
-│   └── dom-ids.test.mjs              # DOM ID bütünlüğü, innerHTML yasağı ve gizlilik taraması
+│   ├── model.test.mjs                # Unit tests for model, stopwatch, timer, reports, and grades
+│   ├── i18n.test.mjs                 # TR/EN key parity and placeholder consistency tests
+│   └── dom-ids.test.mjs              # DOM ID integrity, no-innerHTML guard, and privacy checks
 └── .github/
     ├── workflows/
-    │   ├── ci.yml                    # Otomatik sözdizimi ve birim testi CI iş akışı
-    │   └── pages.yml                 # GitHub Pages otomatik dağıtım iş akışı
-    └── ISSUE_TEMPLATE/               # Hata bildirimi ve özellik önerisi şablonları
+    │   ├── ci.yml                    # Automated syntax check and unit test CI workflow
+    │   └── pages.yml                 # Automated GitHub Pages deployment workflow
+    └── ISSUE_TEMPLATE/               # Bug report and feature request templates
 ```
 
 ---
 
-## Yerel Çalıştırma ve Testler
+## Running Locally & Testing
 
-### 1. Doğrudan Tarayıcıda Açma
+### 1. Open Directly in the Browser
 
-Depoyu klonla ve `index.html` dosyasını modern bir tarayıcıda aç:
+Clone the repository and open `index.html` in any modern browser:
 
 ```bash
 git clone https://github.com/MiraGunesOrhan/yorunge.git
 cd yorunge
 ```
 
-İstersen basit bir yerel sunucu ile de açabilirsin:
+Or serve it with a simple local HTTP server:
 
 ```bash
 npx serve .
-# veya Python 3 ile:
+# or with Python 3:
 python -m http.server 8080
 ```
 
-### 2. Otomatik Testleri Çalıştırma
+### 2. Run Automated Tests
 
-Node.js 20+ yeterlidir (`npm install` gerekmez):
+Node.js 20+ is sufficient (no `npm install` required):
 
 ```bash
 node --check src/i18n.js
@@ -107,24 +109,24 @@ node --test tests/*.test.mjs
 
 ---
 
-## Kendi GitHub Pages Yayının
+## Deploy Your Own GitHub Pages Instance
 
-1. Bu depoyu kendi GitHub hesabına **Fork** et.
-2. **Settings → Pages** bölümünde **Source** seçeneğini **GitHub Actions** olarak ayarla.
-3. `main` dalına her gönderimde `.github/workflows/pages.yml` iş akışı uygulamanı otomatik olarak yayınlar.
-
----
-
-## Dil Desteği (TR / EN)
-
-- Varsayılan arayüz dili **Türkçe**dir.
-- Üst çubuktaki **`🌐 EN` / `🌐 TR`** düğmesi veya *Ayarlar ve Veri Yönetimi* panelinden tek tıkla İngilizce ve Türkçe arasında geçiş yapılabilir.
-- Yeni bir metin eklendiğinde `src/i18n.js` içinde hem `tr` hem `en` anahtarlarının eklenmesi `tests/i18n.test.mjs` tarafından zorunlu tutulur.
+1. **Fork** this repository to your GitHub account.
+2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. Every push to `main` automatically publishes your app via `.github/workflows/pages.yml`.
 
 ---
 
-## Katkıda Bulunma ve Lisans
+## Language Support (TR / EN)
 
-- Katkı kuralları için [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına göz atabilirsin.
-- Sürüm geçmişi için [CHANGELOG.md](CHANGELOG.md) dosyasına bakabilirsin.
-- Bu proje [MIT Lisansı](LICENSE) altında açık kaynak olarak sunulmaktadır.
+- The default UI language is **Turkish**, with full **English** support built in.
+- Switch instantly between English and Turkish using the **`🌐 EN` / `🌐 TR`** button in the top bar or inside *Settings & Data Management*.
+- Whenever new UI text is added, `tests/i18n.test.mjs` enforces that both `tr` and `en` keys (and placeholders) exist in `src/i18n.js`.
+
+---
+
+## Contributing & License
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+- See [CHANGELOG.md](CHANGELOG.md) for release history.
+- Released under the [MIT License](LICENSE).
