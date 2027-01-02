@@ -1,15 +1,15 @@
 ---
-name: Özellik Önerisi / Feature Request
-about: Yörünge için yeni bir özellik veya iyileştirme öner
+name: Feature Request / Özellik Önerisi
+about: Suggest a new feature or improvement / Yeni bir özellik veya iyileştirme öner
 title: "[Feature] "
 labels: enhancement
 ---
 
-## Öneri / Proposal
-Eklenmesini veya iyileştirilmesini istediğin özelliği açıkla.
+## Proposal / Öneri
+Describe the feature or improvement you would like to see. / Eklenmesini veya iyileştirilmesini istediğin özelliği açıkla.
 
-## Neden Faydalı? / Motivation
-Bu özellik çalışma veya planlama akışını nasıl iyileştirir?
+## Motivation / Neden Faydalı?
+How would this improve the study or planning workflow? / Bu özellik çalışma veya planlama akışını nasıl iyileştirir?
 
-## Ek Notlar / Additional Context
-Varsa örnek kullanım senaryosu veya ekran görüntüsü ekleyebilirsin.
+## Additional Context / Ek Notlar
+Add any example use cases or screenshots if helpful. / Varsa örnek kullanım senaryosu veya ekran görüntüsü ekleyebilirsin.
