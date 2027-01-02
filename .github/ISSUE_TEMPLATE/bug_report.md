@@ -1,23 +1,23 @@
 ---
-name: Hata Bildirimi / Bug Report
-about: Beklenmeyen bir davranış veya hata bildir
+name: Bug Report / Hata Bildirimi
+about: Report a bug or unexpected behavior / Beklenmeyen bir davranış veya hata bildir
 title: "[Bug] "
 labels: bug
 ---
 
-## Sorunun Açıklaması / Description
-Karşılaştığın sorunu kısaca açıkla.
+## Description / Sorunun Açıklaması
+Briefly describe the issue you encountered. / Karşılaştığın sorunu kısaca açıkla.
 
-## Yeniden Üretme Adımları / Steps to Reproduce
+## Steps to Reproduce / Yeniden Üretme Adımları
 1. ...
 2. ...
 3. ...
 
-## Beklenen Davranış / Expected Behavior
-Ne olmasını bekliyordun?
+## Expected Behavior / Beklenen Davranış
+What did you expect to happen? / Ne olmasını bekliyordun?
 
-## Ortam / Environment
-- Tarayıcı / Browser (ör. Chrome, Firefox, Safari):
-- Cihaz / Device (Masaüstü / Mobil):
-- Dil / Language (`TR` / `EN`):
-- Tema / Theme (Açık / Koyu):
+## Environment / Ortam
+- Browser / Tarayıcı (e.g. Chrome, Firefox, Safari):
+- Device / Cihaz (Desktop / Mobile):
+- Language / Dil (`EN` / `TR`):
+- Theme / Tema (Light / Dark):
